@@ -54,6 +54,7 @@ def main():
                '--add-data', 'third_party:third_party',
                '--add-data', 'importios/assets/tupaq.png:importios/assets',
                '--add-data', 'importios/assets/check-light.svg:importios/assets',
+               '--add-data', 'importios/assets/minus-light.svg:importios/assets',
                '--add-data', 'importios/assets/check-dark.svg:importios/assets',
                '--add-data', 'importios/assets/chevron-light.svg:importios/assets',
                '--add-data', 'importios/assets/chevron-dark.svg:importios/assets',

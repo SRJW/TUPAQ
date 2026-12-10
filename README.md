@@ -9,13 +9,16 @@ de apps compatibles y consulta diagnósticos reales del dispositivo (incluida la
 salud de la batería). Aplicación de escritorio nativa, con ventana propia, sin
 navegador ni necesidad de instalar Python.
 
-La versión actual (**0.3.0-preview.47**) incorpora el **estilo visual nativo
-«Liquid Glass» de macOS 26/27 y Windows 11** en *Preferencias → Apariencia*
-(usando **`NSGlassEffectView`** oficial de Apple en macOS 26+, respaldo en
-`NSVisualEffectView` y **Desktop Acrylic** real vía `DwmSetWindowAttribute` en
-Windows 11, con barra lateral flotante redondeada, cápsula inferior, controles
-de cristal especular, acento `#0A84FF` / `#007AFF` y fondo reactivo a la
-carátula seleccionada, junto a **TUPAQ** y **Apple Music**), además de
+La versión actual (**0.3.0-preview.48**) introduce un **rediseño visual completo
+basado en macOS Tahoe 26 y Liquid Glass nativo** tanto en macOS como en Windows 11:
+en **macOS 26+** aplica **`NSGlassEffectContainerView` + `NSGlassEffectView`**
+únicamente en la barra lateral y la cápsula flotante de herramientas
+(`effectIsInteractive`), con respaldo en `NSVisualEffectView`; y en **Windows 11**
+aplica **Mica** nativo (`DWMSBT_MAINWINDOW`) como material base y **Desktop
+Acrylic** (`DWMSBT_TRANSIENTWINDOW`) en menús y desplegables transitorios,
+manteniendo un lienzo limpio en **Claro** y **Oscuro** con acento `#007AFF` /
+`#0A84FF`, tipografía del sistema (**SF Pro** / **Segoe UI Variable**) e
+iconografía **SF Symbols** / vectorial unificada. Conserva además las
 **casillas de selección por fila y «Seleccionar todo» en *Archivos de apps*** e
 **inspección/filtro de códecs `M4A · AAC` y `M4A · ALAC`** sin descargar el
 archivo completo, manteniendo el límite de **128 GB** por archivo en **Archivos
@@ -46,7 +49,7 @@ que las renderiza. GitHub Actions guarda también capturas por plataforma.
 
 ## Descargar y abrir
 
-[Última versión (v0.3.0-preview.47)](https://github.com/SRJW/TUPAQ/releases/tag/v0.3.0-preview.47) ·
+[Última versión (v0.3.0-preview.48)](https://github.com/SRJW/TUPAQ/releases/tag/v0.3.0-preview.48) ·
 [Todas las versiones](https://github.com/SRJW/TUPAQ/releases) ·
 [Cómo descargar](DESCARGAR.md)
 
@@ -200,16 +203,16 @@ conserva la posición válida y se omite el total incoherente.
 
 ## Validación y desarrollo
 
-La revisión **0.3.0-preview.47** cuenta con **311 pruebas automáticas** que
+La revisión **0.3.0-preview.48** cuenta con **310 pruebas automáticas** que
 cubren lectura de catálogo y playlists, conversión real de FLAC → ALAC/AAC con
 `ffmpeg`, exportación organizada e incremental con `.m3u8`, editor no destructivo
 de metadatos y carátula, detección de duplicados, telemetría de batería, aviso de
 actualizaciones, operaciones de **Archivos de apps** (casillas de selección,
 inspección de códecs `M4A · AAC` / `M4A · ALAC`, renombrar, buscar, filtrar
 por formato/tipo, agrupar por tipo y políticas de conflicto), traducciones ES/EN,
-puentes nativos de cristal OS (`NSGlassEffectView` en macOS 26/27 y DWM Acrylic
-en Windows 11) y coherencia visual en claro y oscuro (incluyendo los temas
-**Apple Music** y **Liquid Glass**).
+puentes nativos de cristal OS (`NSGlassEffectContainerView` + `NSGlassEffectView`
+en macOS 26+ y **Mica + Desktop Acrylic** en Windows 11) y coherencia visual del
+sistema de diseño unificado Tahoe 26 en Claro y Oscuro.
 Las pruebas de estrés previas validaron 10.000 canciones en la cola y en un
 iPhone simulado ([informe reproducible](docs/ESTRES.md)).
 

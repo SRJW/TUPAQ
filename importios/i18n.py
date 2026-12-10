@@ -119,6 +119,11 @@ class QComboBox(Localized, QtWidgets.QComboBox):
         popup.setPalette(self.palette())
         super().showPopup()
         self._round_popup(popup)
+        win = self.window()
+        if hasattr(win, 'theme_dark'):
+            from .native_glass import apply_windows_popup_acrylic
+            reduced = bool(hasattr(win, 'reduce_transparency') and win.reduce_transparency.isChecked())
+            apply_windows_popup_acrylic(popup, dark=bool(win.theme_dark), reduced=reduced)
 
     @staticmethod
     def _round_popup(popup):

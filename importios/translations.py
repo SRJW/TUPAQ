@@ -207,7 +207,7 @@ EN = {
  'Eliminar de Música las canciones marcadas; pide confirmación.': 'Delete checked songs from Music; asks for '
                                                                   'confirmation.',
  'Volver a leer la biblioteca y comprobar sus archivos': 'Refresh the library and check its files',
- 'Buscar canción, artista, álbum o formato (.m4a, .mp3…)': 'Search song, artist, album or format (.m4a, .mp3…)',
+ 'Buscar canción, artista o álbum': 'Search song, artist or album',
  'Detiene la preparación o exportación. Si ya se enviaron cambios a Música, termina el lote para no dejarlo incompleto.': 'Stop '
                                                                                                                           'preparation '
                                                                                                                           'or '

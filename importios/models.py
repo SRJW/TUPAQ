@@ -75,30 +75,28 @@ class SelectionDelegate(QStyledItemDelegate):
         cx,cy=raw_rect.center().x()+.5,raw_rect.center().y()+.5
         rect=QRectF(cx-side/2,cy-side/2,side,side).adjusted(.75,.75,-.75,-.75)
         dark=bool(option.widget and option.widget.property('darkTheme'))
-        apple_music=bool(option.widget and option.widget.property('appleMusic'))
-        liquid_glass=bool(option.widget and option.widget.property('liquidGlass'))
         hovered=bool(option.state & QStyle.StateFlag.State_MouseOver)
-        accent=QColor(option.widget.property('checkAccent')) if option.widget and option.widget.property('checkAccent') else option.palette.color(QPalette.ColorRole.Highlight)
-        fg=QColor(option.widget.property('checkForeground')) if option.widget and option.widget.property('checkForeground') else option.palette.color(QPalette.ColorRole.Text)
+        selected=bool(option.state & QStyle.StateFlag.State_Selected)
+        accent=QColor('#0a84ff' if dark else '#007aff')
+        fg=QColor('#ffffff')
         painter.save();painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if option.checkState==Qt.CheckState.Unchecked:
-            if liquid_glass:
-                border=QColor(255,255,255,155 if hovered else 92) if dark else QColor(20,25,40,130 if hovered else 76)
-                fill=QColor(255,255,255,26 if hovered else 14) if dark else QColor(255,255,255,190 if hovered else 145)
-            elif apple_music:
-                border=QColor('#8e8e93' if hovered else '#545458') if dark else QColor('#8e8e93' if hovered else '#c7c7cc')
-                fill=QColor(255,255,255,14 if hovered else 6) if dark else QColor(0,0,0,10 if hovered else 4)
+            if selected:
+                border=QColor(255,255,255,190)
+                fill=QColor(255,255,255,34)
             else:
-                border=QColor('#789b9d' if hovered else '#4e6f72') if dark else QColor('#6d898b' if hovered else '#b4c3c2')
-                fill=QColor(255,255,255,14 if hovered else 6) if dark else QColor(19,49,51,12 if hovered else 4)
-            painter.setPen(QPen(border,1.25))
+                border=QColor(255,255,255,120 if hovered else 72) if dark else QColor(0,0,0,110 if hovered else 58)
+                fill=QColor(255,255,255,18 if hovered else 8) if dark else QColor(0,0,0,8 if hovered else 2)
+            painter.setPen(QPen(border,1.2))
             painter.setBrush(fill)
             painter.drawRoundedRect(rect,4.5,4.5)
         else:
-            painter.setPen(QPen(accent,1.25))
-            painter.setBrush(accent)
+            fill=QColor('#ffffff') if selected else accent
+            check_pen=accent if selected else fg
+            painter.setPen(QPen(fill,1.2))
+            painter.setBrush(fill)
             painter.drawRoundedRect(rect,4.5,4.5)
-            painter.setPen(QPen(fg,1.8,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin))
+            painter.setPen(QPen(check_pen,1.75,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin))
             x,y,w,h=rect.x(),rect.y(),rect.width(),rect.height()
             if option.checkState==Qt.CheckState.Checked:
                 path=QPainterPath();path.moveTo(x+w*.23,y+h*.52);path.lineTo(x+w*.43,y+h*.72);path.lineTo(x+w*.79,y+h*.30);painter.drawPath(path)
@@ -108,7 +106,7 @@ class SelectionDelegate(QStyledItemDelegate):
 
 
 class FormatBadgeDelegate(QStyledItemDelegate):
-    """Render audio format labels as subtle, theme-coherent pills."""
+    """Render audio format labels as clean Tahoe-style micro-badges."""
     def paint(self,painter,option,index):
         option=QStyleOptionViewItem(option);self.initStyleOption(option,index)
         text=(option.text or '').strip()
@@ -117,62 +115,40 @@ class FormatBadgeDelegate(QStyledItemDelegate):
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem,option,painter,option.widget)
         if not text:return
         dark=bool(option.widget and option.widget.property('darkTheme'))
-        apple_music=bool(option.widget and option.widget.property('appleMusic'))
-        liquid_glass=bool(option.widget and option.widget.property('liquidGlass'))
+        selected=bool(option.state & QStyle.StateFlag.State_Selected)
         painter.save();painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if text=='—':
-            painter.setPen(option.palette.color(QPalette.ColorRole.Mid))
+            painter.setPen(QColor('#ffffff') if selected else option.palette.color(QPalette.ColorRole.Mid))
             painter.drawText(option.rect,Qt.AlignmentFlag.AlignCenter,text)
             painter.restore();return
         upper=text.upper()
-        selected=bool(option.state & QStyle.StateFlag.State_Selected)
-        if liquid_glass:
-            if selected:
-                bg,border,fg=QColor(255,255,255,46),QColor(255,255,255,145),QColor('#ffffff')
-            elif 'ALAC' in upper:
-                bg,border,fg=(QColor(154,108,255,72),QColor(216,192,255,125),QColor('#f0e5ff')) if dark else (QColor(104,76,228,36),QColor(104,76,228,88),QColor('#4732b3'))
-            elif 'WAV' in upper or 'AIFF' in upper:
-                bg,border,fg=(QColor(72,216,184,56),QColor(148,242,220,104),QColor('#caf9ee')) if dark else (QColor(22,158,124,36),QColor(22,158,124,84),QColor('#116650'))
-            elif 'M4P' in upper or 'PROTEGIDO' in upper:
-                bg,border,fg=(QColor(255,108,124,62),QColor(255,168,178,108),QColor('#ffd9de')) if dark else (QColor(208,52,72,36),QColor(208,52,72,84),QColor('#991f30'))
-            else:
-                bg,border,fg=(QColor(255,255,255,36),QColor(255,255,255,72),QColor('#f4f6fb')) if dark else (QColor(255,255,255,174),QColor(165,180,205,165),QColor('#2c364d'))
-        elif apple_music:
-            if 'ALAC' in upper:
-                bg,border,fg=('#3a1922','#7d293b','#ff7a8d') if dark else ('#fff0f2','#f7b7c1','#d70022')
-            elif 'WAV' in upper or 'AIFF' in upper:
-                bg,border,fg=('#2c2c2e','#48484a','#e5e5ea') if dark else ('#f2f2f7','#d1d1d6','#3a3a3c')
-            elif 'M4P' in upper or 'PROTEGIDO' in upper:
-                bg,border,fg=('#3d2224','#753c40','#ff9f9f') if dark else ('#fae9ea','#e5bec1','#8f2d34')
-            else:
-                bg,border,fg=('#262629','#3a3a3c','#c7c7cc') if dark else ('#f5f5f7','#dcdce0','#48484a')
+        if selected:
+            bg,border,fg=QColor(255,255,255,46),QColor(255,255,255,140),QColor('#ffffff')
         elif 'ALAC' in upper:
-            bg,border,fg=('#3d2c1e','#785231','#ffbe85') if dark else ('#fdf0e4','#eac8a8','#9a4200')
+            bg,border,fg=(QColor(10,132,255,34),QColor(10,132,255,95),QColor('#7ac0ff')) if dark else (QColor(0,122,255,20),QColor(0,122,255,70),QColor('#005ec4'))
         elif 'WAV' in upper or 'AIFF' in upper:
-            bg,border,fg=('#183b36','#2e6b62','#8ce0c5') if dark else ('#e6f4ee','#b7decf','#175f49')
+            bg,border,fg=(QColor(48,209,88,28),QColor(48,209,88,80),QColor('#7ee89b')) if dark else (QColor(40,205,65,22),QColor(34,158,56,65),QColor('#146c2e'))
         elif 'M4P' in upper or 'PROTEGIDO' in upper:
-            bg,border,fg=('#3d2728','#75474a','#f2a3a7') if dark else ('#fae9ea','#e5bec1','#8f2d34')
-        elif 'MP3' in upper:
-            bg,border,fg=('#1d3a44','#345d6b','#b7dce8') if dark else ('#e8f1f5','#c2d8e1','#1f5266')
+            bg,border,fg=(QColor(255,69,58,34),QColor(255,69,58,90),QColor('#ff9d96')) if dark else (QColor(255,59,48,22),QColor(215,0,21,65),QColor('#a8071a'))
         else:
-            bg,border,fg=('#1b3c3f','#326166','#b2e2e0') if dark else ('#e4f1f0','#bcd9d7','#19595c')
-        font=option.font;font.setPointSizeF(max(8.0,font.pointSizeF()-.7));font.setWeight(font.Weight.DemiBold)
+            bg,border,fg=(QColor(255,255,255,20),QColor(255,255,255,46),QColor('#d1d1d6')) if dark else (QColor(120,120,128,22),QColor(120,120,128,45),QColor('#48484a'))
+        font=option.font;font.setPointSizeF(max(8.0,font.pointSizeF()-.7));font.setWeight(font.Weight.Medium)
         painter.setFont(font)
         metrics=painter.fontMetrics()
-        pill_w=min(option.rect.width()-10,metrics.horizontalAdvance(text)+18)
-        pill_h=min(option.rect.height()-10,max(22,metrics.height()+6))
+        pill_w=min(option.rect.width()-10,metrics.horizontalAdvance(text)+16)
+        pill_h=min(option.rect.height()-10,max(21,metrics.height()+5))
         from PySide6.QtCore import QRectF
         rect=QRectF(option.rect.x()+(option.rect.width()-pill_w)/2,option.rect.y()+(option.rect.height()-pill_h)/2,pill_w,pill_h)
-        painter.setPen(QPen(QColor(border),1))
-        painter.setBrush(QColor(bg))
-        painter.drawRoundedRect(rect,8 if liquid_glass else 6,8 if liquid_glass else 6)
-        painter.setPen(QColor(fg))
+        painter.setPen(QPen(border,1))
+        painter.setBrush(bg)
+        painter.drawRoundedRect(rect,6,6)
+        painter.setPen(fg)
         painter.drawText(rect,Qt.AlignmentFlag.AlignCenter,metrics.elidedText(text,Qt.TextElideMode.ElideRight,int(pill_w-10)))
         painter.restore()
 
 
 class StatusBadgeDelegate(QStyledItemDelegate):
-    """Render import queue status cells as subtle, theme-coherent pills."""
+    """Render import queue status cells as sober Tahoe-style status pills."""
     def paint(self,painter,option,index):
         option=QStyleOptionViewItem(option);self.initStyleOption(option,index)
         text=(option.text or '').strip()
@@ -181,47 +157,30 @@ class StatusBadgeDelegate(QStyledItemDelegate):
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem,option,painter,option.widget)
         if not text:return
         dark=bool(option.widget and option.widget.property('darkTheme'))
-        apple_music=bool(option.widget and option.widget.property('appleMusic'))
-        liquid_glass=bool(option.widget and option.widget.property('liquidGlass'))
         selected=bool(option.state & QStyle.StateFlag.State_Selected)
         painter.save();painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         lower=text.casefold()
-        if liquid_glass and selected:
-            bg,border,fg=QColor(255,255,255,46),QColor(255,255,255,145),QColor('#ffffff')
+        if selected:
+            bg,border,fg=QColor(255,255,255,46),QColor(255,255,255,140),QColor('#ffffff')
         elif 'iphone' in lower or 'already' in lower:
-            if liquid_glass:
-                bg,border,fg=(QColor(154,108,255,72),QColor(216,192,255,125),QColor('#f0e5ff')) if dark else (QColor(104,76,228,36),QColor(104,76,228,88),QColor('#4732b3'))
-            elif apple_music:
-                bg,border,fg=('#3a1922','#7d293b','#ff7a8d') if dark else ('#fff0f2','#f7b7c1','#d70022')
-            else:
-                bg,border,fg=('#3d2c1e','#785231','#ffbe85') if dark else ('#fdf0e4','#eac8a8','#9a4200')
+            bg,border,fg=(QColor(255,159,10,32),QColor(255,159,10,90),QColor('#ffd074')) if dark else (QColor(255,149,0,22),QColor(200,105,0,65),QColor('#9a4f00'))
         elif 'convert' in lower or 'enviada' in lower or 'sent' in lower:
-            bg,border,fg=(QColor(72,216,184,62),QColor(148,242,220,108),QColor('#caf9ee')) if (liquid_glass and dark) else (QColor(22,158,124,36),QColor(22,158,124,84),QColor('#116650')) if liquid_glass else (('#183b36','#2e6b62','#8ce0c5') if dark else ('#e6f4ee','#b7decf','#175f49'))
+            bg,border,fg=(QColor(48,209,88,28),QColor(48,209,88,80),QColor('#7ee89b')) if dark else (QColor(40,205,65,22),QColor(34,158,56,65),QColor('#146c2e'))
         elif 'enviando' in lower or 'sending' in lower:
-            if liquid_glass:
-                bg,border,fg=(QColor(120,170,255,72),QColor(180,210,255,118),QColor('#e8f0ff')) if dark else (QColor(58,118,240,36),QColor(58,118,240,88),QColor('#1e4ec2'))
-            elif apple_music:
-                bg,border,fg=('#3a1922','#8f2d42','#ff8fa0') if dark else ('#fff0f2','#f7b7c1','#d70022')
-            else:
-                bg,border,fg=('#3a2a1a','#8a5724','#ffc48c') if dark else ('#fff1e6','#f0c49b','#b34a00')
+            bg,border,fg=(QColor(10,132,255,34),QColor(10,132,255,95),QColor('#7ac0ff')) if dark else (QColor(0,122,255,20),QColor(0,122,255,70),QColor('#005ec4'))
         else:
-            if liquid_glass:
-                bg,border,fg=(QColor(255,255,255,36),QColor(255,255,255,72),QColor('#f4f6fb')) if dark else (QColor(255,255,255,174),QColor(165,180,205,165),QColor('#2c364d'))
-            elif apple_music:
-                bg,border,fg=('#262629','#3a3a3c','#c7c7cc') if dark else ('#f5f5f7','#dcdce0','#48484a')
-            else:
-                bg,border,fg=('#1b3639','#2d5054','#b8cfce') if dark else ('#eef3f2','#d4e0de','#395759')
+            bg,border,fg=(QColor(255,255,255,20),QColor(255,255,255,46),QColor('#d1d1d6')) if dark else (QColor(120,120,128,22),QColor(120,120,128,45),QColor('#48484a'))
         font=option.font;font.setPointSizeF(max(8.0,font.pointSizeF()-.7));font.setWeight(font.Weight.Medium)
         painter.setFont(font)
         metrics=painter.fontMetrics()
-        pill_w=min(option.rect.width()-10,metrics.horizontalAdvance(text)+18)
-        pill_h=min(option.rect.height()-10,max(22,metrics.height()+6))
+        pill_w=min(option.rect.width()-10,metrics.horizontalAdvance(text)+16)
+        pill_h=min(option.rect.height()-10,max(21,metrics.height()+5))
         from PySide6.QtCore import QRectF
         rect=QRectF(option.rect.x()+4,option.rect.y()+(option.rect.height()-pill_h)/2,pill_w,pill_h)
-        painter.setPen(QPen(QColor(border),1))
-        painter.setBrush(QColor(bg))
-        painter.drawRoundedRect(rect,8 if liquid_glass else 6,8 if liquid_glass else 6)
-        painter.setPen(QColor(fg))
+        painter.setPen(QPen(border,1))
+        painter.setBrush(bg)
+        painter.drawRoundedRect(rect,6,6)
+        painter.setPen(fg)
         painter.drawText(rect,Qt.AlignmentFlag.AlignCenter,metrics.elidedText(text,Qt.TextElideMode.ElideRight,int(pill_w-10)))
         painter.restore()
 

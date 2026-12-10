@@ -68,8 +68,10 @@ class PresentationTests(unittest.TestCase):
         w=self.w
         for theme in (1,2):
             w.theme_choice.setCurrentIndex(theme);w.import_phone.setEnabled(True);APP.processEvents()
-            QTest.mouseMove(w,QPoint(5,5));QTest.mouseMove(w.import_phone,QPoint(30,40));QTest.qWait(220)
-            image=w.import_phone.grab().toImage();background=image.pixelColor(round(30*w.devicePixelRatioF()),round(40*w.devicePixelRatioF()))
+            center=QPoint(w.import_phone.width()//2,w.import_phone.height()//2)
+            QTest.mouseMove(w,QPoint(5,5));QTest.mouseMove(w.import_phone,center);QTest.qWait(220)
+            pos=w.import_phone.mapTo(w.toolbar_glass,QPoint(4,4))
+            image=w.toolbar_glass.grab().toImage();background=image.pixelColor(round(pos.x()*w.devicePixelRatioF()),round(pos.y()*w.devicePixelRatioF()))
             foreground=w.import_phone.palette().color(QPalette.ColorRole.ButtonText)
             a,b=sorted((luminance(foreground),luminance(background)))
             self.assertGreaterEqual((b+.05)/(a+.05),4.5)

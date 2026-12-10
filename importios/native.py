@@ -581,10 +581,8 @@ class Window(QMainWindow):
         if number not in (0,1,2,3,4):return
         self.nav_buttons[number].setChecked(True)
         from .visuals import line_icon
-        colors=getattr(self,'colors',{'text':'#ffffff','orange':'#fa233b'})
-        apple_music=bool(hasattr(self,'style_choice') and self.style_choice.currentIndex()==1)
-        inactive=colors.get('orange',colors['text']) if apple_music else colors['text']
-        for nav in self.nav_buttons:nav.setIcon(line_icon(nav.property('iconKind'),'#ffffff' if nav.isChecked() else inactive,18))
+        colors=getattr(self,'colors',{'text':'#f5f5f7'})
+        for nav in self.nav_buttons:nav.setIcon(line_icon(nav.property('iconKind'),'#ffffff' if nav.isChecked() else colors['text'],16))
         self.motion.navigate(self.pages,number)
         self.update_buttons()
         self.update_context_status()
@@ -607,6 +605,7 @@ class Window(QMainWindow):
 
     def resizeEvent(self,event):
         super().resizeEvent(event)
+        if hasattr(self,'scene') and hasattr(self,'sidebar'):self.scene.set_sidebar_rect(self.sidebar.geometry())
         if hasattr(self,'drop_veil') and self.drop_veil.isVisible():self.drop_veil.reveal()
         if hasattr(self,'transfer_actions'):
             from .interface import layout_transfer_actions
@@ -1470,6 +1469,10 @@ class Window(QMainWindow):
         menu=QMenu(self)
         to_pc=menu.addAction(str(tr('Exportar al ordenador…')))
         to_ios=menu.addAction(str(tr('Copiar a carpeta del iPhone…')))
+        def _acrylic():
+            from .native_glass import apply_windows_popup_acrylic
+            apply_windows_popup_acrylic(menu,dark=getattr(self,'theme_dark',True),reduced=bool(hasattr(self,'reduce_transparency') and self.reduce_transparency.isChecked()))
+        menu.aboutToShow.connect(_acrylic)
         chosen=menu.exec(self.export_phone.mapToGlobal(QPoint(0,self.export_phone.height()+4)))
         if chosen is to_pc:
             self.export_songs()
@@ -3004,8 +3007,8 @@ class Window(QMainWindow):
 
     def showEvent(self, event):
         super().showEvent(event)
-        if hasattr(self, 'style_choice') and self.style_choice.currentIndex() == 2:
-            if hasattr(self, 'native_glass') and not self.native_glass.active:
+        if hasattr(self, 'native_glass') and not self.native_glass.active:
+            if not (hasattr(self, 'reduce_transparency') and self.reduce_transparency.isChecked()):
                 from .interface import apply_theme
                 apply_theme(self)
 

@@ -143,77 +143,47 @@ class VisualCoherenceTests(unittest.TestCase):
         APP.processEvents()
         self.assertLessEqual(w.copy_diagnostic.geometry().bottom(), 700)
 
-    def test_apple_music_visual_style_applies_palette_thumbnails_and_persists(self):
+    def test_tahoe_26_design_system_light_dark_and_accessibility_coherence(self):
         w = self.window
-        self.assertEqual(w.style_choice.currentIndex(), 0)
-        self.assertEqual(w.colors['orange'], '#f27620')
-
-        # Switch to Apple Music visual style in dark and light modes
-        w.style_choice.setCurrentIndex(1)
+        # Unified Tahoe 26 palette: dark mode defaults to #0a84ff accent and #1e1e20 content canvas
+        w.theme_choice.setCurrentIndex(2)  # Oscuro
         APP.processEvents()
-        self.assertEqual(w.colors['orange'], '#fa233b')
-        self.assertEqual(w.colors['card'], '#1c1c1e')
-        self.assertTrue(w.library_table.property('appleMusic'))
-        self.assertTrue(w.use_accent.isHidden())
+        self.assertEqual(w.colors['orange'], '#0a84ff')
+        self.assertEqual(w.colors['bg'], '#1e1e20')
+        self.assertTrue(w.scene.dark)
+        self.assertEqual(w.toolbar_glass.objectName(), 'toolbarGlassGroup')
+        self.assertIn(w.toolbar_glass, w.toolbar_glass_widgets)
 
+        # Light mode uses clean white content canvas (#ffffff) and macOS blue (#007aff)
         w.theme_choice.setCurrentIndex(1)  # Claro
         APP.processEvents()
-        self.assertEqual(w.colors['orange'], '#fa233b')
-        self.assertEqual(w.colors['bg'], '#f5f5f7')
-        self.assertEqual(w.colors['card'], '#ffffff')
-        self.assertTrue(w.library_table.property('appleMusic'))
-
-        # Verify thumbnails differ between TUPAQ and Apple Music styles
-        tupaq_thumb = theme_thumbnail('dark', 'tupaq').toImage()
-        apple_thumb = theme_thumbnail('dark', 'apple_music').toImage()
-        self.assertNotEqual(tupaq_thumb, apple_thumb)
-
-        # Switch back to TUPAQ
-        w.style_choice.setCurrentIndex(0)
-        w.theme_choice.setCurrentIndex(2)
-        APP.processEvents()
-        self.assertEqual(w.colors['orange'], '#f27620')
-        self.assertFalse(w.library_table.property('appleMusic'))
-        self.assertFalse(w.use_accent.isHidden())
-
-    def test_liquid_glass_visual_style_applies_surfaces_artwork_and_persists(self):
-        w = self.window
-        w.resize(1080, 720)
-        w.style_choice.setCurrentIndex(2)  # Liquid Glass
-        APP.processEvents()
-        self.assertEqual(w.scene.mood, 5)
-        self.assertTrue(w.library_table.property('liquidGlass'))
-        self.assertFalse(w.library_table.property('appleMusic'))
-        self.assertTrue(w.use_accent.isHidden())
-
-        # Artwork updates blurred ambient backdrop
-        from PySide6.QtGui import QPixmap, QColor
-        cover = QPixmap(64, 64)
-        cover.fill(QColor('#d89c2b'))
-        w.scene.set_artwork(cover, 'track-1')
-        self.assertIsNotNone(w.scene.artwork)
-        self.assertEqual(w.scene.artwork_key, 'track-1')
-
-        # Light mode & Diagnostics footer fit cleanly
-        w.theme_choice.setCurrentIndex(1)
-        w.navigate(3)
-        APP.processEvents()
+        self.assertEqual(w.colors['orange'], '#007aff')
+        self.assertEqual(w.colors['bg'], '#ffffff')
         self.assertFalse(w.scene.dark)
-        self.assertLessEqual(w.copy_diagnostic.geometry().bottom(), 700)
 
-        # Thumbnails for Liquid Glass differ from TUPAQ and Apple Music
-        tupaq_thumb = theme_thumbnail('dark', 'tupaq').toImage()
-        glass_thumb = theme_thumbnail('dark', 'liquid_glass').toImage()
-        self.assertNotEqual(tupaq_thumb, glass_thumb)
+        # Scene sidebar cutout syncs when native_glass=True and reduce_transparency=False
+        w.scene.set_scene(w.scene.dark, 3, native_glass=True)
+        w.scene.set_reduced(False)
+        self.assertTrue(w.scene.native_glass)
+        self.assertEqual(w.scene.sidebar_rect, w.sidebar.geometry())
 
-        # Clear artwork and restore TUPAQ
-        w.scene.set_artwork(None)
-        self.assertIsNone(w.scene.artwork)
-        w.style_choice.setCurrentIndex(0)
+        # Reduce transparency and reduce motion update live preferences and scene state
+        w.reduce_transparency.setChecked(True)
+        w.reduce_motion.setChecked(True)
+        APP.processEvents()
+        self.assertTrue(w.scene.reduced)
+        self.assertTrue(w.reduce_motion.isChecked())
+
+        # Verify thumbnails are distinct across light, dark, and system appearances
+        self.assertNotEqual(theme_thumbnail('light').toImage(), theme_thumbnail('dark').toImage())
+        self.assertNotEqual(theme_thumbnail('system').toImage(), theme_thumbnail('dark').toImage())
+
+        # Restore defaults cleanly
+        w.reduce_transparency.setChecked(False)
+        w.reduce_motion.setChecked(False)
+        w.scene.set_scene(w.scene.dark, 3, native_glass=False)
         w.theme_choice.setCurrentIndex(2)
         APP.processEvents()
-        self.assertEqual(w.scene.mood, 3)
-        self.assertFalse(w.library_table.property('liquidGlass'))
 
 
 

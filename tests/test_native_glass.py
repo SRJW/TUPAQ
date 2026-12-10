@@ -8,10 +8,36 @@ from PySide6.QtCore import QPoint
 from importios import native_glass
 
 
+class _FakeWidget:
+    def __init__(self, x=0, y=0, w=200, h=40, visible=True):
+        self._x, self._y, self._w, self._h = x, y, w, h
+        self._visible = visible
+
+    def width(self):
+        return self._w
+
+    def height(self):
+        return self._h
+
+    def isVisible(self):
+        return self._visible
+
+    def mapTo(self, _parent, point):
+        return QPoint(self._x, self._y) + point
+
+    def installEventFilter(self, _flt):
+        pass
+
+    def removeEventFilter(self, _flt):
+        pass
+
+
 class _FakeWindow:
     def __init__(self, visible=True, wid=0x1234):
         self._visible = visible
         self._wid = wid
+        self.sidebar = _FakeWidget(0, 0, 212, 800, visible=True)
+        self.toolbar_glass_widgets = [_FakeWidget(232, 16, 260, 38, visible=True)]
 
     def isVisible(self):
         return self._visible
@@ -51,6 +77,7 @@ class _FakeRuntime:
         }
         if has_glass_class:
             self._classes['NSGlassEffectView'] = 14
+            self._classes['NSGlassEffectContainerView'] = 15
 
     def cls(self, name):
         return self._classes.get(name)
@@ -59,7 +86,7 @@ class _FakeRuntime:
         return name
 
     def responds(self, obj, selector):
-        return selector in {'setCornerRadius:', 'setStyle:', 'set_variant:', 'setTintColor:'}
+        return selector in {'setCornerRadius:', 'setStyle:', 'set_variant:', 'setTintColor:', 'setEffectIsInteractive:', 'setSpacing:'}
 
     def nsstring(self, text):
         return f'NSString({text})'
@@ -115,15 +142,17 @@ class _FakeRuntime:
 
 
 class NativeGlassTests(unittest.TestCase):
-    def test_windows_11_acrylic_and_clear_configure_dwm_attributes(self):
+    def test_windows_11_mica_window_popup_acrylic_and_clear(self):
         fake_dwm = MagicMock()
         fake_dwm.DwmSetWindowAttribute.return_value = 0
         fake_dwm.DwmExtendFrameIntoClientArea.return_value = 0
         win = _FakeWindow(visible=True, wid=0xBEEF)
+        popup = _FakeWindow(visible=True, wid=0xCAFE)
 
         with patch.object(native_glass.sys, 'platform', 'win32'), \
              patch.object(native_glass, '_is_offscreen_platform', return_value=False), \
              patch.object(native_glass, '_dwmapi', return_value=fake_dwm):
+            # Base window uses Windows 11 Mica (DWMSBT_MAINWINDOW)
             self.assertTrue(native_glass.apply_windows_glass(win, dark=True, reduced=False))
             attrs = [call.args[1] for call in fake_dwm.DwmSetWindowAttribute.call_args_list]
             self.assertEqual(attrs, [
@@ -132,14 +161,20 @@ class NativeGlassTests(unittest.TestCase):
                 native_glass.DWMWA_SYSTEMBACKDROP_TYPE,
             ])
             backdrop_arg = fake_dwm.DwmSetWindowAttribute.call_args_list[-1].args[2]
-            self.assertEqual(ctypes.cast(backdrop_arg, ctypes.POINTER(ctypes.c_int)).contents.value, native_glass.DWMSBT_TRANSIENTWINDOW)
+            self.assertEqual(ctypes.cast(backdrop_arg, ctypes.POINTER(ctypes.c_int)).contents.value, native_glass.DWMSBT_MAINWINDOW)
             self.assertEqual(fake_dwm.DwmExtendFrameIntoClientArea.call_count, 1)
 
+            # Transient popups / menus use Desktop Acrylic (DWMSBT_TRANSIENTWINDOW)
+            self.assertTrue(native_glass.apply_windows_popup_acrylic(popup, dark=True, reduced=False))
+            popup_backdrop = fake_dwm.DwmSetWindowAttribute.call_args_list[-1].args[2]
+            self.assertEqual(ctypes.cast(popup_backdrop, ctypes.POINTER(ctypes.c_int)).contents.value, native_glass.DWMSBT_TRANSIENTWINDOW)
+
+            # Clearing restores DWMSBT_NONE
             self.assertTrue(native_glass.clear_windows_glass(win, dark=False))
             clear_backdrop = fake_dwm.DwmSetWindowAttribute.call_args_list[-1].args[2]
             self.assertEqual(ctypes.cast(clear_backdrop, ctypes.POINTER(ctypes.c_int)).contents.value, native_glass.DWMSBT_NONE)
 
-    def test_macos_26_nsglasseffectview_configures_window_and_clears_cleanly(self):
+    def test_macos_26_nsglasseffectview_configures_panels_and_clears_cleanly(self):
         win = _FakeWindow(visible=True, wid=0xCAFE)
         rt = _FakeRuntime(has_glass_class=True)
         ctrl = native_glass.NativeGlassController(win)
@@ -150,9 +185,15 @@ class NativeGlassTests(unittest.TestCase):
              patch.object(ctrl, '_runtime', return_value=rt):
             self.assertTrue(ctrl.apply(dark=True, reduced=False, appearance_mode=2))
             self.assertTrue(ctrl.active)
-            # Verify NSGlassEffectView created, window configured for full-size transparent chrome, and DarkAqua applied
+            # Container + sidebar (212x800) + floating toolbar capsule (260x38), never a full-window glass overlay
             rects = [c for c in rt.calls if c[0] == 'ptr_rect']
-            self.assertEqual(len(rects), 1)
+            self.assertEqual(len(rects), 3)
+            self.assertEqual(rects[0][3], (1280.0, 800.0))  # NSGlassEffectContainerView
+            self.assertEqual(rects[1][3], (212.0, 800.0))   # Sidebar NSGlassEffectView
+            self.assertEqual(rects[2][3], (260.0, 38.0))    # Floating toolbar NSGlassEffectView
+            self.assertIn(('void_double', 1001, 'setSpacing:', 8.0), rt.calls)
+            self.assertIn(('void_bool', 1002, 'setEffectIsInteractive:', False), rt.calls)
+            self.assertIn(('void_bool', 1003, 'setEffectIsInteractive:', True), rt.calls)
             self.assertIn(('void_bool', 200, 'setOpaque:', False), rt.calls)
             self.assertIn(('void_bool', 200, 'setTitlebarAppearsTransparent:', True), rt.calls)
             self.assertIn(('ptr_ptr', 11, 'appearanceNamed:', 'NSString(NSAppearanceNameDarkAqua)'), rt.calls)
@@ -161,6 +202,8 @@ class NativeGlassTests(unittest.TestCase):
             self.assertFalse(ctrl.active)
             self.assertIn(('void_bool', 200, 'setOpaque:', True), rt.calls)
             self.assertIn(('void', 1001, 'removeFromSuperview'), rt.calls)
+            self.assertIn(('void', 1002, 'removeFromSuperview'), rt.calls)
+            self.assertIn(('void', 1003, 'removeFromSuperview'), rt.calls)
 
     def test_macos_fallback_uses_nsvisualeffectview_when_nsglasseffectview_absent(self):
         win = _FakeWindow(visible=True, wid=0xCAFE)
@@ -172,7 +215,11 @@ class NativeGlassTests(unittest.TestCase):
              patch.object(native_glass, '_is_offscreen_platform', return_value=False), \
              patch.object(ctrl, '_runtime', return_value=rt):
             self.assertTrue(ctrl.apply(dark=False, reduced=False, appearance_mode=1))
-            self.assertIn(('void_int64', 1001, 'setMaterial:', native_glass._NS_VISUAL_EFFECT_MATERIAL_UNDER_WINDOW), rt.calls)
+            self.assertTrue(ctrl.active)
+            # Without NSGlassEffectView, sidebar uses NSVisualEffectMaterialSidebar and toolbar uses HeaderView
+            self.assertIn(('void_int64', 1001, 'setMaterial:', native_glass._NS_VISUAL_EFFECT_MATERIAL_SIDEBAR), rt.calls)
             self.assertIn(('void_int64', 1001, 'setBlendingMode:', native_glass._NS_VISUAL_EFFECT_BLENDING_BEHIND_WINDOW), rt.calls)
+            self.assertIn(('void_int64', 1002, 'setMaterial:', native_glass._NS_VISUAL_EFFECT_MATERIAL_HEADER_VIEW), rt.calls)
+            self.assertIn(('void_int64', 1002, 'setBlendingMode:', native_glass._NS_VISUAL_EFFECT_BLENDING_WITHIN_WINDOW), rt.calls)
             self.assertIn(('ptr_ptr', 11, 'appearanceNamed:', 'NSString(NSAppearanceNameAqua)'), rt.calls)
             ctrl.clear()
