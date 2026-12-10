@@ -200,6 +200,98 @@ async def list_folder(afc, relative=''):
     return entries
 
 
+async def inspect_m4a_codec(afc, relative, expected_size=None):
+    """Read only MP4 ftyp + moov atoms over AFC to distinguish ALAC vs AAC in .m4a files."""
+    import io
+    import struct
+    from mutagen.mp4 import MP4
+
+    clean = normalize_relative(relative)
+    if not clean or not hasattr(afc, 'fseek'):
+        return ''
+    remote = documents_path(clean)
+    info = await _stat_or_none(afc, remote)
+    if not isinstance(info, dict) or info.get('st_ifmt') != 'S_IFREG':
+        return ''
+    size = info.get('st_size')
+    if type(size) is not int or not 12 <= size <= MAX_FILE_BYTES:
+        return ''
+    if expected_size is not None and size != expected_size:
+        return ''
+    handle = await afc.fopen(remote, 'r')
+    budget = 8 * 1024**2 + 65536
+    try:
+        async def read(offset, length):
+            nonlocal budget
+            if offset < 0 or length < 0 or offset + length > size or length > budget:
+                raise ValueError('header-bounds')
+            budget -= length
+            await afc.fseek(handle, offset)
+            data = bytearray()
+            while len(data) < length:
+                block = await afc.fread(handle, min(65536, length - len(data)))
+                if not block or len(block) > length - len(data):
+                    raise ValueError('header-truncated')
+                data.extend(block)
+            return bytes(data)
+
+        header = await read(0, min(size, 12))
+        if len(header) < 8 or header[4:8] != b'ftyp':
+            return ''
+        offset = 0
+        ftyp = b''
+        for _ in range(1024):
+            if offset + 8 > size:
+                break
+            atom = await read(offset, 8)
+            length, kind = struct.unpack('>I4s', atom)
+            start = 8
+            if length == 1:
+                length = struct.unpack('>Q', await read(offset + 8, 8))[0]
+                start = 16
+            elif length == 0:
+                length = size - offset
+            if not start <= length <= size - offset:
+                break
+            if kind == b'ftyp' and length <= 4096:
+                ftyp = await read(offset, length)
+            elif kind == b'moov':
+                if ftyp and length <= 8 * 1024**2:
+                    audio = MP4(io.BytesIO(ftyp + await read(offset, length)))
+                    codec = getattr(audio.info, 'codec', '')
+                    if codec == 'alac':
+                        return 'ALAC'
+                    if codec.startswith('mp4a'):
+                        return 'AAC'
+                return ''
+            offset += length
+    except Exception:
+        return ''
+    finally:
+        with suppress(Exception):
+            await afc.fclose(handle)
+    return ''
+
+
+async def inspect_m4a_codecs(bundle_id, items, on_batch=None, is_cancelled=None, batch_size=16):
+    """Inspect .m4a codecs in /Documents on a single house_arrest session, emitting batches."""
+    pending = {}
+    results = {}
+    async with app_documents(bundle_id) as afc:
+        for rel, expected_size in items:
+            if is_cancelled and is_cancelled():
+                break
+            codec = await inspect_m4a_codec(afc, rel, expected_size)
+            results[rel] = codec
+            pending[rel] = codec
+            if len(pending) >= batch_size and on_batch is not None:
+                on_batch(dict(pending))
+                pending.clear()
+    if pending and on_batch is not None and not (is_cancelled and is_cancelled()):
+        on_batch(dict(pending))
+    return results
+
+
 async def create_folder(afc, relative, folder_name):
     """Create a new folder inside /Documents[/relative] without overwriting anything."""
     name = validate_name(folder_name.strip() if isinstance(folder_name, str) else '')

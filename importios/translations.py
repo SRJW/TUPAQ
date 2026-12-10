@@ -1383,6 +1383,11 @@ EN.update({
     'Estilo visual':'Visual style',
     'TUPAQ':'TUPAQ',
     'Apple Music':'Apple Music',
+    'Archivo M4A · {codec}':'M4A · {codec} file',
+    'M4A · AAC ({count})':'M4A · AAC ({count})',
+    'M4A · ALAC ({count})':'M4A · ALAC ({count})',
+    'Marcar o desmarcar todos los elementos visibles de la lista actual.':'Check or uncheck all visible items in the current list.',
+    '{visible} de {total} elementos · {selected} seleccionados':'{visible} of {total} items · {selected} selected',
 })
 
 

@@ -61,6 +61,7 @@ class MemoryAfc:
         afc.stat = AsyncMock(side_effect=self.stat)
         afc.makedirs = AsyncMock(side_effect=self.makedirs)
         afc.fopen = AsyncMock(side_effect=self.fopen)
+        afc.fseek = AsyncMock(side_effect=self.fseek)
         afc.fread = AsyncMock(side_effect=self.fread)
         afc.fwrite = AsyncMock(side_effect=self.fwrite)
         afc.fclose = AsyncMock(side_effect=self.fclose)
@@ -131,6 +132,12 @@ class MemoryAfc:
         if self.corrupt_write and chunk:
             chunk = bytes([chunk[0] ^ 0xFF]) + chunk[1:]
         self.files[path].extend(chunk)
+
+    async def fseek(self, handle, offset, whence=0):
+        mode, path, pos = self.handles[handle]
+        size = len(self.files[path])
+        target = offset if whence == 0 else pos + offset if whence == 1 else size + offset
+        self.handles[handle] = (mode, path, max(0, min(size, target)))
 
     async def fread(self, handle, size):
         mode, path, pos = self.handles[handle]
@@ -564,6 +571,95 @@ class AppFilesUITests(unittest.TestCase):
             ('Notas.pdf', 'Archivo PDF'),
             ('README', 'Archivo'),
         ])
+
+    def test_app_files_checkboxes_select_all_and_m4a_aac_alac_filter(self):
+        from importios.app_files import inspect_m4a_codec
+        from importios.models import SelectionDelegate
+
+        # Backend codec inspection distinguishes real ALAC vs AAC .m4a fixtures over AFC
+        fixtures = Path(__file__).parent / 'fixtures'
+        fs = MemoryAfc()
+        fs.add_file('/Documents/lossless.m4a', (fixtures / 'sample.m4a').read_bytes())
+        fs.add_file('/Documents/compressed.m4a', (fixtures / 'covered-aac.m4a').read_bytes())
+        fs.add_file('/Documents/invalid.m4a', b'not an mp4 file')
+        afc = fs.as_afc()
+        self.assertEqual(asyncio.run(inspect_m4a_codec(afc, 'lossless.m4a')), 'ALAC')
+        self.assertEqual(asyncio.run(inspect_m4a_codec(afc, 'compressed.m4a')), 'AAC')
+        self.assertEqual(asyncio.run(inspect_m4a_codec(afc, 'invalid.m4a')), '')
+
+        w = self.window
+        w.navigate(4)
+        self.assertIsInstance(w.app_table.itemDelegateForColumn(0), SelectionDelegate)
+
+        w.app_action_result({
+            'action': 'list_folder',
+            'bundle_id': 'org.videolan.vlc-ios',
+            'relative': '',
+            'entries': [
+                {'name': '01. Song A.m4a', 'relative': '01. Song A.m4a', 'kind': 'file', 'size': 28_000_000, 'modified': None},
+                {'name': '02. Song B.m4a', 'relative': '02. Song B.m4a', 'kind': 'file', 'size': 9_000_000, 'modified': None},
+                {'name': '03. Track.flac', 'relative': '03. Track.flac', 'kind': 'file', 'size': 30_000_000, 'modified': None},
+            ],
+        })
+
+        # Filter immediately includes M4A, M4A · AAC, and M4A · ALAC
+        options = [(w.app_format_filter.itemText(i), w.app_format_filter.itemData(i)) for i in range(w.app_format_filter.count())]
+        self.assertIn(('M4A (2)', 'ext:M4A'), options)
+        self.assertIn(('M4A · AAC (0)', 'codec:AAC'), options)
+        self.assertIn(('M4A · ALAC (0)', 'codec:ALAC'), options)
+
+        # Simulate live background codec detection batch arriving
+        w.app_codec_batch_ready(w.app_codec_epoch, 'org.videolan.vlc-ios', {
+            '01. Song A.m4a': 'ALAC',
+            '02. Song B.m4a': 'AAC',
+        })
+        self.assertEqual(w.app_table.item(0, 1).text(), 'Archivo M4A · ALAC')
+        self.assertEqual(w.app_table.item(1, 1).text(), 'Archivo M4A · AAC')
+        options_after = [(w.app_format_filter.itemText(i), w.app_format_filter.itemData(i)) for i in range(w.app_format_filter.count())]
+        self.assertIn(('M4A (2)', 'ext:M4A'), options_after)
+        self.assertIn(('M4A · AAC (1)', 'codec:AAC'), options_after)
+        self.assertIn(('M4A · ALAC (1)', 'codec:ALAC'), options_after)
+
+        # Filter by M4A · ALAC
+        w.app_format_filter.setCurrentIndex(w.app_format_filter.findData('codec:ALAC'))
+        self.assertEqual([w.app_table.item(r, 0).text() for r in range(w.app_table.rowCount())], ['01. Song A.m4a'])
+
+        # Filter by M4A · AAC
+        w.app_format_filter.setCurrentIndex(w.app_format_filter.findData('codec:AAC'))
+        self.assertEqual([w.app_table.item(r, 0).text() for r in range(w.app_table.rowCount())], ['02. Song B.m4a'])
+
+        # Filter by M4A (all M4A files)
+        w.app_format_filter.setCurrentIndex(w.app_format_filter.findData('ext:M4A'))
+        self.assertEqual([w.app_table.item(r, 0).text() for r in range(w.app_table.rowCount())], ['01. Song A.m4a', '02. Song B.m4a'])
+
+        # Checkboxes: checking 1 item enables rename/export/delete/send_music; checking 2 disables rename
+        w.app_table.item(0, 0).setCheckState(Qt.CheckState.Checked)
+        self.assertEqual([e['name'] for e in w.selected_app_entries()], ['01. Song A.m4a'])
+        self.assertEqual(w.app_select_all.checkState(), Qt.CheckState.PartiallyChecked)
+        self.assertTrue(w.app_rename.isEnabled())
+        self.assertTrue(w.app_export.isEnabled())
+        self.assertTrue(w.app_delete.isEnabled())
+        self.assertTrue(w.app_send_music.isEnabled())
+        self.assertEqual(w.app_entries_count.text(), '2 de 3 elementos · 1 seleccionados')
+
+        # Clicking "Seleccionar todo" checks only currently visible filtered rows
+        w.app_select_all.click()
+        self.assertEqual(w.app_select_all.checkState(), Qt.CheckState.Checked)
+        self.assertEqual([e['name'] for e in w.selected_app_entries()], ['01. Song A.m4a', '02. Song B.m4a'])
+        self.assertFalse(w.app_rename.isEnabled())
+        self.assertNotIn('03. Track.flac', w.app_checked)
+
+        # Clicking "Seleccionar todo" again unchecks visible rows
+        w.app_select_all.click()
+        self.assertEqual(w.app_select_all.checkState(), Qt.CheckState.Unchecked)
+        self.assertEqual(w.selected_app_entries(), [])
+        self.assertFalse(w.app_export.isEnabled())
+
+        # Language switch translates M4A · ALAC label and Seleccionar todo
+        w.app_format_filter.setCurrentIndex(0)
+        w.language_choice.setCurrentIndex(1)
+        self.assertEqual(w.app_table.item(0, 1).text(), 'M4A · ALAC file')
+        self.assertEqual(w.app_select_all.text(), 'Select all')
 
     def test_close_is_blocked_while_app_worker_is_running(self):
         w = self.window

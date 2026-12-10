@@ -1,7 +1,7 @@
 """Native teal/orange desktop composition shared by light and dark appearances."""
 from pathlib import Path
 from PySide6.QtCore import Qt,QSize
-from PySide6.QtGui import QColor,QPalette,QFont,QFontMetrics,QPainter,QPixmap,QPen
+from PySide6.QtGui import QColor,QPalette,QFont,QFontMetrics,QPainter,QPixmap,QPen,QLinearGradient
 from PySide6.QtWidgets import (QWidget,QFrame,QVBoxLayout,QHBoxLayout,QButtonGroup,QStackedWidget,
     QGridLayout,QHeaderView,QTableView,QSplitter,QAbstractItemView,QProgressBar,QApplication,
     QScrollArea,QDialog,QSizePolicy)
@@ -46,6 +46,28 @@ def page(title,description=None):
 
 def _paint_theme_preview(painter,dark,style='tupaq'):
     apple=style=='apple_music'
+    glass=style=='liquid_glass'
+    if glass:
+        grad=QLinearGradient(1,1,105,57)
+        grad.setColorAt(0,QColor('#362c24' if dark else '#e7f0fb'))
+        grad.setColorAt(.55,QColor('#211d2a' if dark else '#eef1fb'))
+        grad.setColorAt(1,QColor('#18243a' if dark else '#e6f5f2'))
+        painter.setPen(QPen(QColor(255,255,255,95 if dark else 220),.9))
+        painter.setBrush(grad)
+        painter.drawRoundedRect(1,1,104,56,7,7)
+        painter.setPen(QPen(QColor(255,255,255,48 if dark else 190),.7))
+        painter.setBrush(QColor(255,255,255,22 if dark else 150))
+        painter.drawRoundedRect(3,3,23,52,5,5)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor('#8e5cff' if dark else '#5856d6'))
+        painter.drawRoundedRect(5,17,19,7,3.5,3.5)
+        painter.setBrush(QColor(255,255,255,26 if dark else 185))
+        painter.drawRoundedRect(30,8,69,14,7,7)
+        painter.setBrush(QColor('#7d3c98' if dark else '#5856d6'))
+        painter.drawRoundedRect(31,27,66,7,3.5,3.5)
+        painter.setPen(QPen(QColor(255,255,255,34 if dark else 90),1))
+        for y in (39,45,51):painter.drawLine(31,y,97,y)
+        return
     painter.setPen(QPen(QColor(('#38383a' if dark else '#dcdce0') if apple else ('#527172' if dark else '#d4deda')),.8))
     painter.setBrush(QColor(('#141416' if dark else '#ffffff') if apple else ('#102326' if dark else '#fbfaf8')))
     painter.drawRoundedRect(1,1,104,56,6,6)
@@ -70,7 +92,8 @@ def theme_thumbnail(mode,style='tupaq'):
     if mode=='system':
         painter.save();painter.setClipRect(0,0,53,58);_paint_theme_preview(painter,False,style);painter.restore()
         painter.save();painter.setClipRect(53,0,53,58);_paint_theme_preview(painter,True,style);painter.restore()
-        painter.setPen(QPen(QColor('#6c6c70' if style=='apple_music' else '#6c898a'),.9));painter.drawLine(53,2,53,56)
+        divider='#909ab4' if style=='liquid_glass' else ('#6c6c70' if style=='apple_music' else '#6c898a')
+        painter.setPen(QPen(QColor(divider),.9));painter.drawLine(53,2,53,56)
     else:
         _paint_theme_preview(painter,mode=='dark' or mode is True,style)
     painter.end();return image
@@ -198,7 +221,7 @@ def build(window):
     window.theme_group.idClicked.connect(window.theme_choice.setCurrentIndex);appearance.addLayout(theme_row)
     style_row=QHBoxLayout();style_row.setSpacing(10)
     style_row.addWidget(text_label('Estilo visual','muted'))
-    window.style_choice=QComboBox();window.style_choice.addItems(['TUPAQ','Apple Music']);style_row.addWidget(window.style_choice,1)
+    window.style_choice=QComboBox();window.style_choice.addItems(['TUPAQ','Apple Music','Liquid Glass']);style_row.addWidget(window.style_choice,1)
     appearance.addLayout(style_row)
     window.use_accent=QCheckBox(tr('Usar el color naranja de TUPAQ'));window.use_accent.setChecked(True);appearance.addWidget(window.use_accent)
     window.reduce_transparency=QCheckBox(tr('Reducir transparencia'));appearance.addWidget(window.reduce_transparency)
@@ -406,12 +429,19 @@ def build(window):
     window.app_path_label=QLabel('/Documents');window.app_path_label.setTextFormat(Qt.TextFormat.PlainText);window.app_path_label.setObjectName('section');window.app_path_label.hide();path_row.addWidget(window.app_path_label)
     apps_layout.addWidget(path_bar)
     window.app_table=QTableWidget(0,4);window.app_table.setHorizontalHeaderLabels(['Nombre','Tipo','Tamaño','Modificado'])
+    window.app_table.setItemDelegateForColumn(0,SelectionDelegate(window.app_table))
     for col,align in ((0,Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter),(1,Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter),(2,Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter),(3,Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter)):
         item=window.app_table.horizontalHeaderItem(col)
         if item is not None:item.setTextAlignment(align)
     apps_layout.addWidget(window.app_table,1)
+    app_footer=QHBoxLayout();app_footer.setSpacing(12)
     window.app_status=text_label('Conecta tu iPhone y pulsa Actualizar para ver las apps con archivos compartidos.','muted',True)
-    apps_layout.addWidget(window.app_status)
+    app_footer.addWidget(window.app_status,1)
+    window.app_select_all=QCheckBox(tr('Seleccionar todo'))
+    window.app_select_all.setToolTip(tr('Marcar o desmarcar todos los elementos visibles de la lista actual.'))
+    window.app_select_all.setTristate(True)
+    app_footer.addWidget(window.app_select_all)
+    apps_layout.addLayout(app_footer)
     apps_layout.addWidget(text_label('Solo aparecen apps instaladas con intercambio de archivos habilitado en iOS. También puedes arrastrar archivos o carpetas aquí.','muted',True))
     window.pages.addWidget(apps_page)
 
@@ -463,6 +493,7 @@ def build(window):
     window.library_table.sortByColumn(0,Qt.SortOrder.AscendingOrder);window.table.sortItems(0,Qt.SortOrder.AscendingOrder);window.app_table.sortByColumn(0,Qt.SortOrder.AscendingOrder)
     window.library_table.selectionModel().selectionChanged.connect(window.library_selection_changed);window.table.itemSelectionChanged.connect(window.local_selection_changed)
     window.app_table.itemSelectionChanged.connect(window.update_buttons);window.app_table.cellDoubleClicked.connect(window.app_entry_activated)
+    window.app_table.itemChanged.connect(window.app_item_changed);window.app_select_all.clicked.connect(window.toggle_all_app_entries)
     window.app_search.textChanged.connect(window.populate_app_table);window.app_format_filter.currentIndexChanged.connect(window.populate_app_table)
     window.library_table.horizontalHeader().sortIndicatorChanged.connect(window.schedule_artwork);window.search.textChanged.connect(window.filter_library);window.format_filter.currentIndexChanged.connect(window.filter_library);window.content_filter.currentIndexChanged.connect(window.filter_library);window.playlist_filter.currentIndexChanged.connect(window.filter_library)
     window.view_mode_group.idClicked.connect(window.change_library_view_mode)
@@ -485,7 +516,7 @@ def set_column_metrics(window):
             table.setColumnWidth(column,metrics.horizontalAdvance(sample)+32)
     if hasattr(window,'app_table'):
         metrics=QFontMetrics(window.app_table.font())
-        for column,sample in ((1,'Archivo FLAC'),(2,'999.9 MB'),(3,'2026-12-31 23:59')):
+        for column,sample in ((1,'Archivo M4A · ALAC'),(2,'999.9 MB'),(3,'2026-12-31 23:59')):
             window.app_table.setColumnWidth(column,metrics.horizontalAdvance(sample)+32)
 
 
@@ -501,13 +532,23 @@ def apply_theme(window):
     selection=window.theme_choice.currentIndex()
     dark=selection==2 or selection==0 and QApplication.styleHints().colorScheme()==Qt.ColorScheme.Dark
     apple_music=bool(hasattr(window,'style_choice') and window.style_choice.currentIndex()==1)
-    style_key='apple_music' if apple_music else 'tupaq'
+    liquid_glass=bool(hasattr(window,'style_choice') and window.style_choice.currentIndex()==2)
+    style_key='apple_music' if apple_music else 'liquid_glass' if liquid_glass else 'tupaq'
     if hasattr(window,'use_accent'):
-        window.use_accent.setVisible(not apple_music)
+        window.use_accent.setVisible(not (apple_music or liquid_glass))
     if hasattr(window,'theme_previews'):
         for idx,preview in window.theme_previews.items():
             preview.setPixmap(theme_thumbnail('dark' if idx==2 else 'light' if idx==1 else 'system',style_key))
-    if apple_music:
+    if liquid_glass:
+        c=({'bg':'#191a20','side':'#20222a','card':'#242731','cardEnd':'#1c1e26','text':'#f5f6fa','muted':'#b8becb',
+            'border':'#4c5163','rowLine':'rgba(255,255,255,0.10)','button':'#2e313d','hover':'#3d4152','selected':'#7d3c98','selectedText':'#ffffff','alternate':'transparent',
+            'orange':'#8e5cff','primaryText':'#ffffff','primaryHover':'#a178ff','nav':'#7d3c98','navBorder':'rgba(255,255,255,0.34)','settingsActive':'#3c2c4d','settingsBorder':'rgba(255,255,255,0.28)',
+            'battery':'#34d399'} if dark else
+           {'bg':'#edf2f9','side':'#e8eff8','card':'#f7faff','cardEnd':'#edf3fc','text':'#141926','muted':'#525c72',
+            'border':'#c5d1e3','rowLine':'rgba(20,30,55,0.08)','button':'#f8fbff','hover':'#e6eefb','selected':'#5856d6','selectedText':'#ffffff','alternate':'transparent',
+            'orange':'#5856d6','primaryText':'#ffffff','primaryHover':'#4745c2','nav':'#5856d6','navBorder':'rgba(255,255,255,0.88)','settingsActive':'#e3e5fc','settingsBorder':'#aeb2ef',
+            'battery':'#1fa971'})
+    elif apple_music:
         c=({'bg':'#121214','side':'#18181b','card':'#1c1c1e','cardEnd':'#1a1a1c','text':'#f5f5f7','muted':'#8e8e93',
             'border':'#2c2c2e','rowLine':'rgba(255,255,255,0.06)','button':'#242426','hover':'#2c2c2e','selected':'#331b21','alternate':'#17171a',
             'orange':'#fa233b','primaryText':'#ffffff','primaryHover':'#fb5c74','nav':'#fa233b','navBorder':'#fa233b','settingsActive':'#2c2c2e','settingsBorder':'#3a3a3c',
@@ -529,47 +570,76 @@ def apply_theme(window):
         if not accent:c.update(orange='#58b9b5' if dark else '#246d70',primaryText='#10292b' if dark else '#ffffff',primaryHover='#7bcbc7' if dark else '#16575b',nav='#24575a' if dark else '#276a6d',navBorder='#367f80')
     reduced=window.reduce_transparency.isChecked()
     window.colors=c
+    selected_fg=c.get('selectedText',c['text'])
     palette=QPalette(window.palette())
     for role,key in [(QPalette.ColorRole.Window,'bg'),(QPalette.ColorRole.WindowText,'text'),(QPalette.ColorRole.Base,'bg'),(QPalette.ColorRole.AlternateBase,'alternate'),
                      (QPalette.ColorRole.Text,'text'),(QPalette.ColorRole.Button,'button'),(QPalette.ColorRole.ButtonText,'text'),(QPalette.ColorRole.Mid,'muted'),
-                     (QPalette.ColorRole.Dark,'muted'),(QPalette.ColorRole.Shadow,'border'),(QPalette.ColorRole.Light,'hover'),(QPalette.ColorRole.Highlight,'selected'),(QPalette.ColorRole.HighlightedText,'text')]:palette.setColor(role,QColor(c[key]))
+                     (QPalette.ColorRole.Dark,'muted'),(QPalette.ColorRole.Shadow,'border'),(QPalette.ColorRole.Light,'hover'),(QPalette.ColorRole.Highlight,'selected')]:palette.setColor(role,QColor(c[key]))
+    palette.setColor(QPalette.ColorRole.HighlightedText,QColor(selected_fg))
     window.setPalette(palette)
-    window.scene.set_scene(dark,4 if apple_music else 3)
+    window.scene.set_scene(dark,5 if liquid_glass else 4 if apple_music else 3)
     if getattr(window.scene,'reduced',False)!=reduced:window.scene.reduced=reduced;window.scene.cache=None;window.scene.update()
     from .typography import css_family
     app=QApplication.instance();family=css_family(getattr(app,'typography_family',app.font().family()));base=app.font().pointSizeF()
     material=lambda color:'rgba('+','.join(str(v) for v in QColor(color).getRgb()[:3])+',244)'
-    panel_bg=c['card'] if reduced else f"qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 {material(c['card'])},stop:1 {material(c['cardEnd'])})"
-    check=(Path(__file__).with_name('assets')/('check-dark.svg' if dark and not apple_music else 'check-light.svg')).as_posix()
+    if liquid_glass:
+        glass_rim=('rgba(255,255,255,0.22)' if dark else 'rgba(255,255,255,0.90)') if not reduced else c['border']
+        side_bg=(('qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 rgba(255,255,255,0.11),stop:1 rgba(255,255,255,0.04))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.72),stop:1 rgba(255,255,255,0.48))') if not reduced else c['side'])
+        panel_bg=(('qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.16),stop:0.18 rgba(255,255,255,0.09),stop:1 rgba(255,255,255,0.05))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.86),stop:1 rgba(255,255,255,0.62))') if not reduced else c['card'])
+        ctrl_bg=(('qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.19),stop:1 rgba(255,255,255,0.09))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.94),stop:1 rgba(255,255,255,0.74))') if not reduced else c['button'])
+        ctrl_hover=('rgba(255,255,255,0.20)' if dark else 'rgba(255,255,255,0.96)') if not reduced else c['hover']
+        table_bg=('rgba(18,20,28,0.20)' if dark else 'rgba(255,255,255,0.48)') if not reduced else c['card']
+        table_sel=('rgba(125,60,152,0.86)' if dark else 'rgba(88,86,214,0.90)') if not reduced else c['selected']
+        header_bg=('rgba(255,255,255,0.06)' if dark else 'rgba(255,255,255,0.52)') if not reduced else c['card']
+        nav_active=('qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 rgba(142,92,255,0.86),stop:1 rgba(125,60,152,0.82))' if dark else 'qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 rgba(102,99,232,0.94),stop:1 rgba(88,86,214,0.92))') if not reduced else c['nav']
+        activity_css=(f"background:{('qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(24,26,34,0.78),stop:1 rgba(14,15,20,0.88))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.82),stop:1 rgba(240,245,252,0.90))') if not reduced else c['side']};border:1px solid {glass_rim};border-radius:15px;margin:0 14px 6px 14px;")
+        popup_bg=('rgba(28,30,40,248)' if dark else 'rgba(250,252,255,248)')
+        inspector_bg='transparent' if not reduced else c['bg']
+        card_radius,ctrl_radius,pill_radius,nav_radius=16,12,11,11
+    else:
+        glass_rim=c['border']
+        side_bg=c['side']
+        panel_bg=c['card'] if reduced else f"qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 {material(c['card'])},stop:1 {material(c['cardEnd'])})"
+        ctrl_bg=c['button']
+        ctrl_hover=c['hover']
+        table_bg=c['card']
+        table_sel=c['selected']
+        header_bg=c['card']
+        nav_active=c['nav']
+        activity_css=f"background:{c['side']};border-top:1px solid {c['border']};"
+        popup_bg=c['card']
+        inspector_bg=c['bg']
+        card_radius,ctrl_radius,pill_radius,nav_radius=12,8,15,8
+    check=(Path(__file__).with_name('assets')/('check-dark.svg' if dark and not (apple_music or liquid_glass) else 'check-light.svg')).as_posix()
     chevron=(Path(__file__).with_name('assets')/('chevron-dark.svg' if dark else 'chevron-light.svg')).as_posix()
-    nav_checked_border=f"border:1px solid {c['navBorder']};border-radius:9px;" if apple_music else f"border:1px solid {c['navBorder']};border-left:3px solid {c['orange']};"
-    settings_checked_border=f"border:1px solid {c['settingsBorder']};border-left:3px solid {c['orange']};"
-    banner_bg=('#2a151b' if dark else '#fff0f2') if apple_music else ('#1b3a3e' if dark else '#fdf1e6')
-    secondary_bg=('#3a1922' if dark else '#d70022') if apple_music else ('#245e61' if dark else '#276a6d')
-    secondary_border=('#7d293b' if dark else '#b8001d') if apple_music else ('#2f767a' if dark else '#246266')
-    destructive_fg=('#ff453a' if dark else '#d70015') if apple_music else ('#ffb47d' if dark else '#b54200')
-    drop_bg=c['card'] if reduced else (('#1e1518' if dark else '#fff5f7') if apple_music else ('#11292d' if dark else '#fff8f2'))
-    drop_border=c['border'] if dark else ('#f5b5c0' if apple_music else '#e6bda0')
-    ind_border=('#545458' if dark else '#c7c7cc') if apple_music else ('#4e6f72' if dark else '#b4c3c2')
-    ind_hover=('#8e8e93' if dark else '#8e8e93') if apple_music else ('#789b9d' if dark else '#6d898b')
+    nav_checked_border=f"border:1px solid {c['navBorder']};border-radius:{nav_radius}px;" if (apple_music or liquid_glass) else f"border:1px solid {c['navBorder']};border-left:3px solid {c['orange']};"
+    settings_checked_border=f"border:1px solid {c['settingsBorder']};border-radius:{nav_radius}px;" if liquid_glass else f"border:1px solid {c['settingsBorder']};border-left:3px solid {c['orange']};"
+    banner_bg=('rgba(142,92,255,0.18)' if dark else 'rgba(88,86,214,0.10)') if liquid_glass else (('#2a151b' if dark else '#fff0f2') if apple_music else ('#1b3a3e' if dark else '#fdf1e6'))
+    secondary_bg=('rgba(125,60,152,0.85)' if dark else '#5856d6') if liquid_glass else (('#3a1922' if dark else '#d70022') if apple_music else ('#245e61' if dark else '#276a6d'))
+    secondary_border=('rgba(255,255,255,0.32)' if dark else '#4745c2') if liquid_glass else (('#7d293b' if dark else '#b8001d') if apple_music else ('#2f767a' if dark else '#246266'))
+    destructive_fg=('#ff7b8a' if dark else '#c91d32') if liquid_glass else (('#ff453a' if dark else '#d70015') if apple_music else ('#ffb47d' if dark else '#b54200'))
+    drop_bg=c['card'] if reduced else (('rgba(255,255,255,0.08)' if dark else 'rgba(255,255,255,0.68)') if liquid_glass else (('#1e1518' if dark else '#fff5f7') if apple_music else ('#11292d' if dark else '#fff8f2')))
+    drop_border=('rgba(255,255,255,0.34)' if dark else '#9fa5eb') if liquid_glass else (c['border'] if dark else ('#f5b5c0' if apple_music else '#e6bda0'))
+    ind_border=('rgba(255,255,255,0.38)' if dark else '#9aa7bf') if liquid_glass else (('#545458' if dark else '#c7c7cc') if apple_music else ('#4e6f72' if dark else '#b4c3c2'))
+    ind_hover=('rgba(255,255,255,0.65)' if dark else '#5e6b85') if liquid_glass else (('#8e8e93' if dark else '#8e8e93') if apple_music else ('#789b9d' if dark else '#6d898b'))
     window.setStyleSheet(f'''
         QWidget {{color:{c['text']};font-family:"{family}";font-size:{base}pt;}}
         QWidget#shell,QStackedWidget {{background:transparent;}}
-        QFrame#sidebar {{background:{c['side']};border:0;border-right:1px solid {c['border']};}}
+        QFrame#sidebar {{background:{side_bg};border:0;border-right:1px solid {glass_rim};}}
         QFrame#sidebarFooter {{background:transparent;border:0;}}
         QWidget#workspace {{background:transparent;}}
-        QFrame#tableCard {{background:{panel_bg};border:1px solid {c['border']};border-radius:12px;}}
-        QFrame#devicePill {{background:{c['button']};border:1px solid {c['border']};border-radius:15px;}}
-        QFrame#settingsMenu {{background:{c['side']};border:1px solid {c['border']};border-radius:12px;}}
-        QFrame#pathBar {{background:{c['button']};border:1px solid {c['border']};border-radius:9px;}}
-        QFrame#updateBanner {{background:{banner_bg};border:1px solid {c['orange']};border-radius:10px;margin:14px 24px 0 24px;}}
-        QFrame#segmentBar {{background:{c['button']};border:1px solid {c['border']};border-radius:9px;}}
-        QPushButton#segment {{background:transparent;border:0;border-radius:6px;padding:3px 11px;color:{c['muted']};font-weight:500;}}
-        QPushButton#segment:hover {{color:{c['text']};background:{c['hover']};}}
-        QPushButton#segment:checked {{background:{c['nav']};color:#ffffff;font-weight:600;}}
-        QListWidget#collectionGrid {{background:{c['card']};border:1px solid {c['border']};border-radius:10px;padding:8px;outline:0;}}
-        QListWidget#collectionGrid::item {{background:{c['button']};border:1px solid {c['border']};border-radius:10px;padding:8px;}}
-        QListWidget#collectionGrid::item:selected {{background:{c['selected']};border-color:{c['orange']};}}
+        QFrame#tableCard {{background:{panel_bg};border:1px solid {glass_rim};border-radius:{card_radius}px;}}
+        QFrame#devicePill {{background:{ctrl_bg};border:1px solid {glass_rim};border-radius:{pill_radius}px;}}
+        QFrame#settingsMenu {{background:{side_bg};border:1px solid {glass_rim};border-radius:{card_radius}px;}}
+        QFrame#pathBar {{background:{ctrl_bg};border:1px solid {glass_rim};border-radius:{12 if liquid_glass else 9}px;}}
+        QFrame#updateBanner {{background:{banner_bg};border:1px solid {c['orange']};border-radius:{14 if liquid_glass else 10}px;margin:14px 24px 0 24px;}}
+        QFrame#segmentBar {{background:{ctrl_bg};border:1px solid {glass_rim};border-radius:{13 if liquid_glass else 9}px;}}
+        QPushButton#segment {{background:transparent;border:0;border-radius:{10 if liquid_glass else 6}px;padding:3px 11px;color:{c['muted']};font-weight:500;}}
+        QPushButton#segment:hover {{color:{c['text']};background:{ctrl_hover};}}
+        QPushButton#segment:checked {{background:{nav_active};color:#ffffff;font-weight:600;}}
+        QListWidget#collectionGrid {{background:{table_bg};border:1px solid {glass_rim};border-radius:{16 if liquid_glass else 10}px;padding:8px;outline:0;}}
+        QListWidget#collectionGrid::item {{background:{ctrl_bg};border:1px solid {glass_rim};border-radius:{14 if liquid_glass else 10}px;padding:8px;}}
+        QListWidget#collectionGrid::item:selected {{background:{table_sel};color:{selected_fg};border-color:{c['orange']};}}
         QScrollArea#settingsScroll,QScrollArea#settingsScroll > QWidget {{background:transparent;border:0;}}
         QLabel#brand {{font-size:{base+1}pt;font-weight:700;}}
         QLabel#title {{font-size:{base+7}pt;font-weight:600;}}
@@ -586,69 +656,69 @@ def apply_theme(window):
         QLabel#section {{font-weight:600;}}
         QLabel#connectionDot {{color:#969696;}}
         QLabel#connectionDot[connected="true"] {{color:{'#49d46b' if dark else '#2b9b4a'};}}
-        QLabel#statusPill {{background:{c['button']};border:1px solid {c['border']};border-radius:12px;padding:4px 11px;font-size:{base-.5}pt;font-weight:600;}}
+        QLabel#statusPill {{background:{ctrl_bg};border:1px solid {glass_rim};border-radius:12px;padding:4px 11px;font-size:{base-.5}pt;font-weight:600;}}
         QLabel#statusPill[connected="true"] {{background:{'#143829' if dark else '#e8f5ec'};border-color:{'#286649' if dark else '#b7dec2'};color:{'#68df8a' if dark else '#1f6d36'};}}
-        QPushButton {{background:{c['button']};border:1px solid {c['border']};border-radius:8px;padding:5px 12px;font-weight:500;}}
-        QPushButton:hover {{background:{c['hover']};}}
+        QPushButton {{background:{ctrl_bg};border:1px solid {glass_rim};border-radius:{ctrl_radius}px;padding:5px 12px;font-weight:500;}}
+        QPushButton:hover {{background:{ctrl_hover};}}
         QPushButton:pressed {{background:{c['selected']};}}
         QPushButton:focus {{border:2px solid {c['orange']};}}
-        QPushButton#primary {{background:{c['orange']};color:{c['primaryText']};font-weight:600;border:1px solid {c['orange']};}}
+        QPushButton#primary {{background:{c['orange']};color:{c['primaryText']};font-weight:600;border:1px solid {c['navBorder'] if liquid_glass else c['orange']};}}
         QPushButton#primary:hover {{background:{c['primaryHover']};}}
         QPushButton#secondaryAccent {{background:{secondary_bg};color:#ffffff;border:1px solid {secondary_border};}}
         QPushButton#destructive {{color:{destructive_fg};}}
-        QPushButton:disabled,QPushButton#primary:disabled {{background:{c['bg']};color:{c['muted']};border:1px solid {c['border']};}}
-        QPushButton#nav,QPushButton#settingsNav {{background:transparent;border:1px solid transparent;text-align:left;padding:7px 11px;}}
-        QPushButton#nav:checked {{background:{c['nav']};color:#ffffff;font-weight:600;{nav_checked_border}}}
+        QPushButton:disabled,QPushButton#primary:disabled {{background:{'rgba(255,255,255,0.04)' if (liquid_glass and dark and not reduced) else 'rgba(255,255,255,0.35)' if (liquid_glass and not reduced) else c['bg']};color:{c['muted']};border:1px solid {glass_rim};}}
+        QPushButton#nav,QPushButton#settingsNav {{background:transparent;border:1px solid transparent;border-radius:{nav_radius}px;text-align:left;padding:7px 11px;}}
+        QPushButton#nav:checked {{background:{nav_active};color:#ffffff;font-weight:600;{nav_checked_border}}}
         QPushButton#settingsNav:checked {{background:{c['settingsActive']};font-weight:600;{settings_checked_border}}}
-        QPushButton#nav:hover,QPushButton#settingsNav:hover {{border-color:{c['border']};}}
-        QPushButton#crumb {{background:transparent;border:0;border-radius:6px;padding:3px 7px;color:{c['muted']};font-weight:500;}}
-        QPushButton#crumb:hover {{background:{c['hover']};color:{c['text']};}}
+        QPushButton#nav:hover,QPushButton#settingsNav:hover {{border-color:{glass_rim};background:{'rgba(255,255,255,0.08)' if (liquid_glass and dark and not reduced) else 'rgba(255,255,255,0.45)' if (liquid_glass and not reduced) else 'transparent'};}}
+        QPushButton#crumb {{background:transparent;border:0;border-radius:{10 if liquid_glass else 6}px;padding:3px 7px;color:{c['muted']};font-weight:500;}}
+        QPushButton#crumb:hover {{background:{ctrl_hover};color:{c['text']};}}
         QPushButton#crumb[current="true"] {{color:{c['text']};font-weight:600;}}
-        QPushButton[themeCard="true"] {{background:{c['bg']};border-radius:12px;padding:0;}}
+        QPushButton[themeCard="true"] {{background:{ctrl_bg if liquid_glass else c['bg']};border:1px solid {glass_rim};border-radius:{14 if liquid_glass else 12}px;padding:0;}}
         QPushButton[themeCard="true"]:checked {{border:2px solid {c['orange']};}}
-        QLabel#formatChip {{background:{c['selected']};border:1px solid {c['border']};border-radius:7px;padding:4px 8px;min-width:48px;font-size:{base-1}pt;font-weight:600;}}
-        QFrame#importDrop {{background:{drop_bg};border:1px dashed {drop_border};border-radius:12px;}}
-        QTableView,QTableWidget {{background:{c['card']};alternate-background-color:{c['alternate']};border:1px solid {c['border']};border-radius:10px;selection-background-color:{c['selected']};selection-color:{c['text']};outline:0;}}
+        QLabel#formatChip {{background:{c['selected'] if not liquid_glass else ('rgba(142,92,255,0.22)' if dark else 'rgba(88,86,214,0.12)')};border:1px solid {glass_rim};border-radius:8px;padding:4px 8px;min-width:48px;font-size:{base-1}pt;font-weight:600;}}
+        QFrame#importDrop {{background:{drop_bg};border:1px dashed {drop_border};border-radius:{card_radius}px;}}
+        QTableView,QTableWidget {{background:{table_bg};alternate-background-color:{c['alternate']};border:1px solid {glass_rim};border-radius:{16 if liquid_glass else 10}px;selection-background-color:{table_sel};selection-color:{selected_fg};outline:0;}}
         QTableView::item,QTableWidget::item {{padding:4px 10px;border-bottom:1px solid {c['rowLine']};}}
-        QTableView::item:selected,QTableWidget::item:selected {{background:{c['selected']};}}
-        QTableView::item:hover,QTableWidget::item:hover {{background:{c['hover']};}}
-        QHeaderView,QTableCornerButton::section {{background:{c['card']};border:0;}}
-        QHeaderView::section {{background:{c['card']};color:{c['muted']};padding:8px 10px;border:0;border-bottom:1px solid {c['border']};font-size:{base-.5}pt;font-weight:600;}}
-        QLineEdit,QComboBox {{background:{c['button']};border:1px solid {c['border']};border-radius:8px;padding:6px 10px;selection-background-color:{c['selected']};}}
+        QTableView::item:selected,QTableWidget::item:selected {{background:{table_sel};color:{selected_fg};}}
+        QTableView::item:hover,QTableWidget::item:hover {{background:{ctrl_hover};}}
+        QHeaderView,QTableCornerButton::section {{background:{header_bg};border:0;}}
+        QHeaderView::section {{background:{header_bg};color:{c['muted']};padding:8px 10px;border:0;border-bottom:1px solid {glass_rim};font-size:{base-.5}pt;font-weight:600;}}
+        QLineEdit,QComboBox {{background:{ctrl_bg};border:1px solid {glass_rim};border-radius:{ctrl_radius}px;padding:6px {14 if liquid_glass else 10}px;selection-background-color:{table_sel};selection-color:{selected_fg};}}
         QLineEdit:focus,QComboBox:focus {{border:1px solid {c['orange']};}}
         QComboBox {{padding-right:28px;min-height:22px;}}
         QComboBox::drop-down {{subcontrol-origin:padding;subcontrol-position:top right;width:26px;border:0;background:transparent;}}
         QComboBox::down-arrow {{image:url("{chevron}");width:15px;height:15px;}}
-        QFrame#comboPopup {{background:{c['card']};border:0;border-radius:9px;}}
-        QComboBox QAbstractItemView {{background:{c['card']};color:{c['text']};border:1px solid {c['border']};border-radius:9px;padding:5px;outline:0;selection-background-color:{c['selected']};selection-color:{c['text']};}}
-        QComboBox QAbstractItemView::item {{min-height:30px;padding:3px 10px;border-radius:6px;}}
-        QComboBox QAbstractItemView::item:hover {{background:{c['hover']};}}
-        QComboBox QAbstractItemView::item:selected {{background:{c['selected']};color:{c['text']};}}
+        QFrame#comboPopup {{background:{popup_bg};border:0;border-radius:{12 if liquid_glass else 9}px;}}
+        QComboBox QAbstractItemView {{background:{popup_bg};color:{c['text']};border:1px solid {glass_rim};border-radius:{12 if liquid_glass else 9}px;padding:5px;outline:0;selection-background-color:{table_sel};selection-color:{selected_fg};}}
+        QComboBox QAbstractItemView::item {{min-height:30px;padding:3px 10px;border-radius:8px;}}
+        QComboBox QAbstractItemView::item:hover {{background:{ctrl_hover};}}
+        QComboBox QAbstractItemView::item:selected {{background:{table_sel};color:{selected_fg};}}
         QDialog,QMessageBox {{background:{c['bg']};}}
-        QMenu {{background:{c['card']};border:1px solid {c['border']};border-radius:9px;padding:5px;}}
-        QMenu::item {{padding:7px 18px;border-radius:6px;}}
-        QMenu::item:selected {{background:{c['selected']};}}
-        QToolTip {{background:{c['card']};color:{c['text']};border:1px solid {c['border']};padding:6px;border-radius:6px;}}
-        QPlainTextEdit {{background:{c['card']};color:{c['text']};border:1px solid {c['border']};border-radius:9px;padding:8px;}}
+        QMenu {{background:{popup_bg};border:1px solid {glass_rim};border-radius:{12 if liquid_glass else 9}px;padding:5px;}}
+        QMenu::item {{padding:7px 18px;border-radius:8px;}}
+        QMenu::item:selected {{background:{table_sel};color:{selected_fg};}}
+        QToolTip {{background:{popup_bg};color:{c['text']};border:1px solid {glass_rim};padding:6px;border-radius:8px;}}
+        QPlainTextEdit {{background:{table_bg};color:{c['text']};border:1px solid {glass_rim};border-radius:{12 if liquid_glass else 9}px;padding:8px;}}
         QTableView::indicator,QTableWidget::indicator {{width:16px;height:16px;border:0;background:transparent;image:none;}}
         QCheckBox {{spacing:8px;padding:4px 0;}}
         QCheckBox::indicator,QListWidget::indicator {{width:16px;height:16px;border:1px solid {ind_border};border-radius:5px;background:transparent;}}
         QCheckBox::indicator:hover,QListWidget::indicator:hover {{border-color:{ind_hover};}}
         QCheckBox::indicator:checked,QListWidget::indicator:checked {{background:{c['orange']};border-color:{c['orange']};image:url("{check}");}}
         QCheckBox::indicator:indeterminate,QListWidget::indicator:indeterminate {{background:{c['selected']};border-color:{c['orange']};}}
-        QFrame#activityBar {{background:{c['side']};border-top:1px solid {c['border']};}}
-        QProgressBar {{background:{c['border']};border:0;border-radius:4px;}}
+        QFrame#activityBar {{{activity_css}}}
+        QProgressBar {{background:{glass_rim};border:0;border-radius:4px;}}
         QProgressBar::chunk {{background:{c['orange']};border-radius:4px;}}
         QProgressBar#batteryBar::chunk {{background:{c['battery']};border-radius:4px;}}
-        QFrame#hero,QFrame#propertiesCard {{background:{c['card']};border:1px solid {c['border']};border-radius:12px;}}
+        QFrame#hero,QFrame#propertiesCard {{background:{panel_bg};border:1px solid {glass_rim};border-radius:{card_radius}px;}}
         QLabel#inspectorTitle {{font-size:{base+5}pt;font-weight:600;}}
-        QLabel#cover {{background:{c['selected']};border-radius:12px;font-size:32pt;}}
-        QScrollArea#inspector,QScrollArea#inspector > QWidget > QWidget {{background:{c['bg']};border:0;}}
-        QFrame#emptyState {{background:{c['card']};border:0;border-radius:12px;}}
+        QLabel#cover {{background:{'rgba(255,255,255,0.10)' if (liquid_glass and dark and not reduced) else 'rgba(255,255,255,0.60)' if (liquid_glass and not reduced) else c['selected']};border-radius:14px;font-size:32pt;}}
+        QScrollArea#inspector,QScrollArea#inspector > QWidget > QWidget {{background:{inspector_bg};border:0;}}
+        QFrame#emptyState {{background:{panel_bg};border:{'1px solid '+glass_rim if liquid_glass else '0'};border-radius:{card_radius}px;}}
         QLabel#emptyTitle {{font-size:{base+3}pt;font-weight:600;}}
         QLabel#emptySymbol {{font-size:26pt;color:{c['orange']};}}
         QFrame#dropVeil {{background:{c['bg']};border:2px dashed {c['orange']};border-radius:16px;}}
-        QListWidget {{background:{c['card']};border:1px solid {c['border']};border-radius:8px;}}
+        QListWidget {{background:{table_bg};border:1px solid {glass_rim};border-radius:{12 if liquid_glass else 8}px;}}
         QScrollBar:vertical {{background:transparent;width:9px;margin:0;}}
         QScrollBar::handle:vertical {{background:{c['border']};min-height:28px;border-radius:4px;}}
         QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {{height:0;}}
@@ -657,7 +727,7 @@ def apply_theme(window):
         QScrollBar::handle:horizontal {{background:{c['border']};min-width:28px;border-radius:4px;}}
         QScrollBar::add-line:horizontal,QScrollBar::sub-line:horizontal {{width:0;}}
         QScrollBar::add-page:horizontal,QScrollBar::sub-page:horizontal {{background:transparent;}}
-        QSplitter::handle {{background:{c['border']};height:1px;width:1px;}}
+        QSplitter::handle {{background:{glass_rim};height:1px;width:1px;}}
     ''')
     for value in window.findChildren(QPushButton):
         if isinstance(value,MotionButton):value.tone=QColor(c['orange'])
@@ -665,15 +735,15 @@ def apply_theme(window):
         if kind:
             color=c['primaryText'] if value.objectName()=='primary' else '#ffffff' if value.objectName()=='secondaryAccent' or value.objectName()=='nav' and value.isChecked() else c['orange'] if apple_music and value.objectName() in ('nav','settingsNav') and not value.isChecked() else c['text']
             value.setIcon(line_icon(kind,color,17))
-    phone_tone=('#fa233b' if apple_music else ('#a6d7d5' if dark else '#18565a'))
+    phone_tone=('#b794ff' if (liquid_glass and dark) else '#5856d6' if liquid_glass else '#fa233b' if apple_music else ('#a6d7d5' if dark else '#18565a'))
     window.device_symbol.setPixmap(line_icon('phone',phone_tone,24).pixmap(24,24))
     window.diagnostic_symbol.setPixmap(line_icon('phone',phone_tone,42).pixmap(42,52))
     window.drop_symbol.setPixmap(line_icon('upload',c['orange'],32).pixmap(32,32))
     for table in (window.library_table,window.table,window.app_table):
-        table.setProperty('checkAccent',c['orange']);table.setProperty('checkForeground',c['primaryText']);table.setProperty('darkTheme',dark);table.setProperty('appleMusic',apple_music)
+        table.setProperty('checkAccent',c['orange']);table.setProperty('checkForeground',c['primaryText']);table.setProperty('darkTheme',dark);table.setProperty('appleMusic',apple_music);table.setProperty('liquidGlass',liquid_glass)
         table.viewport().update()
     window.library_model.secondary_color=QColor(c['muted'])
-    window.default_music_icon=music_placeholder_icon(c['selected'],c['border'],c['orange'] if apple_music else c['muted'],28);window.library_model.default_icon=window.default_music_icon
+    window.default_music_icon=music_placeholder_icon(c['button'] if liquid_glass else c['selected'],c['border'],c['orange'] if (apple_music or liquid_glass) else c['muted'],28);window.library_model.default_icon=window.default_music_icon
     window.default_folder_icon=line_icon('folder',c['orange'],22);window.default_file_icon=line_icon('file',c['muted'],22)
     if window.library_model.rowCount():window.library_model.dataChanged.emit(window.library_model.index(0,0),window.library_model.index(window.library_model.rowCount()-1,2),[Qt.ItemDataRole.DecorationRole,Qt.ItemDataRole.ForegroundRole])
     if getattr(window,'tracks',None):

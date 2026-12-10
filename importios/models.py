@@ -76,12 +76,16 @@ class SelectionDelegate(QStyledItemDelegate):
         rect=QRectF(cx-side/2,cy-side/2,side,side).adjusted(.75,.75,-.75,-.75)
         dark=bool(option.widget and option.widget.property('darkTheme'))
         apple_music=bool(option.widget and option.widget.property('appleMusic'))
+        liquid_glass=bool(option.widget and option.widget.property('liquidGlass'))
         hovered=bool(option.state & QStyle.StateFlag.State_MouseOver)
         accent=QColor(option.widget.property('checkAccent')) if option.widget and option.widget.property('checkAccent') else option.palette.color(QPalette.ColorRole.Highlight)
         fg=QColor(option.widget.property('checkForeground')) if option.widget and option.widget.property('checkForeground') else option.palette.color(QPalette.ColorRole.Text)
         painter.save();painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if option.checkState==Qt.CheckState.Unchecked:
-            if apple_music:
+            if liquid_glass:
+                border=QColor(255,255,255,155 if hovered else 92) if dark else QColor(20,25,40,130 if hovered else 76)
+                fill=QColor(255,255,255,26 if hovered else 14) if dark else QColor(255,255,255,190 if hovered else 145)
+            elif apple_music:
                 border=QColor('#8e8e93' if hovered else '#545458') if dark else QColor('#8e8e93' if hovered else '#c7c7cc')
                 fill=QColor(255,255,255,14 if hovered else 6) if dark else QColor(0,0,0,10 if hovered else 4)
             else:
@@ -114,13 +118,26 @@ class FormatBadgeDelegate(QStyledItemDelegate):
         if not text:return
         dark=bool(option.widget and option.widget.property('darkTheme'))
         apple_music=bool(option.widget and option.widget.property('appleMusic'))
+        liquid_glass=bool(option.widget and option.widget.property('liquidGlass'))
         painter.save();painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if text=='—':
             painter.setPen(option.palette.color(QPalette.ColorRole.Mid))
             painter.drawText(option.rect,Qt.AlignmentFlag.AlignCenter,text)
             painter.restore();return
         upper=text.upper()
-        if apple_music:
+        selected=bool(option.state & QStyle.StateFlag.State_Selected)
+        if liquid_glass:
+            if selected:
+                bg,border,fg=QColor(255,255,255,46),QColor(255,255,255,145),QColor('#ffffff')
+            elif 'ALAC' in upper:
+                bg,border,fg=(QColor(154,108,255,72),QColor(216,192,255,125),QColor('#f0e5ff')) if dark else (QColor(104,76,228,36),QColor(104,76,228,88),QColor('#4732b3'))
+            elif 'WAV' in upper or 'AIFF' in upper:
+                bg,border,fg=(QColor(72,216,184,56),QColor(148,242,220,104),QColor('#caf9ee')) if dark else (QColor(22,158,124,36),QColor(22,158,124,84),QColor('#116650'))
+            elif 'M4P' in upper or 'PROTEGIDO' in upper:
+                bg,border,fg=(QColor(255,108,124,62),QColor(255,168,178,108),QColor('#ffd9de')) if dark else (QColor(208,52,72,36),QColor(208,52,72,84),QColor('#991f30'))
+            else:
+                bg,border,fg=(QColor(255,255,255,36),QColor(255,255,255,72),QColor('#f4f6fb')) if dark else (QColor(255,255,255,174),QColor(165,180,205,165),QColor('#2c364d'))
+        elif apple_music:
             if 'ALAC' in upper:
                 bg,border,fg=('#3a1922','#7d293b','#ff7a8d') if dark else ('#fff0f2','#f7b7c1','#d70022')
             elif 'WAV' in upper or 'AIFF' in upper:
@@ -148,7 +165,7 @@ class FormatBadgeDelegate(QStyledItemDelegate):
         rect=QRectF(option.rect.x()+(option.rect.width()-pill_w)/2,option.rect.y()+(option.rect.height()-pill_h)/2,pill_w,pill_h)
         painter.setPen(QPen(QColor(border),1))
         painter.setBrush(QColor(bg))
-        painter.drawRoundedRect(rect,6,6)
+        painter.drawRoundedRect(rect,8 if liquid_glass else 6,8 if liquid_glass else 6)
         painter.setPen(QColor(fg))
         painter.drawText(rect,Qt.AlignmentFlag.AlignCenter,metrics.elidedText(text,Qt.TextElideMode.ElideRight,int(pill_w-10)))
         painter.restore()
@@ -165,22 +182,32 @@ class StatusBadgeDelegate(QStyledItemDelegate):
         if not text:return
         dark=bool(option.widget and option.widget.property('darkTheme'))
         apple_music=bool(option.widget and option.widget.property('appleMusic'))
+        liquid_glass=bool(option.widget and option.widget.property('liquidGlass'))
+        selected=bool(option.state & QStyle.StateFlag.State_Selected)
         painter.save();painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         lower=text.casefold()
-        if 'iphone' in lower or 'already' in lower:
-            if apple_music:
+        if liquid_glass and selected:
+            bg,border,fg=QColor(255,255,255,46),QColor(255,255,255,145),QColor('#ffffff')
+        elif 'iphone' in lower or 'already' in lower:
+            if liquid_glass:
+                bg,border,fg=(QColor(154,108,255,72),QColor(216,192,255,125),QColor('#f0e5ff')) if dark else (QColor(104,76,228,36),QColor(104,76,228,88),QColor('#4732b3'))
+            elif apple_music:
                 bg,border,fg=('#3a1922','#7d293b','#ff7a8d') if dark else ('#fff0f2','#f7b7c1','#d70022')
             else:
                 bg,border,fg=('#3d2c1e','#785231','#ffbe85') if dark else ('#fdf0e4','#eac8a8','#9a4200')
         elif 'convert' in lower or 'enviada' in lower or 'sent' in lower:
-            bg,border,fg=('#183b36','#2e6b62','#8ce0c5') if dark else ('#e6f4ee','#b7decf','#175f49')
+            bg,border,fg=(QColor(72,216,184,62),QColor(148,242,220,108),QColor('#caf9ee')) if (liquid_glass and dark) else (QColor(22,158,124,36),QColor(22,158,124,84),QColor('#116650')) if liquid_glass else (('#183b36','#2e6b62','#8ce0c5') if dark else ('#e6f4ee','#b7decf','#175f49'))
         elif 'enviando' in lower or 'sending' in lower:
-            if apple_music:
+            if liquid_glass:
+                bg,border,fg=(QColor(120,170,255,72),QColor(180,210,255,118),QColor('#e8f0ff')) if dark else (QColor(58,118,240,36),QColor(58,118,240,88),QColor('#1e4ec2'))
+            elif apple_music:
                 bg,border,fg=('#3a1922','#8f2d42','#ff8fa0') if dark else ('#fff0f2','#f7b7c1','#d70022')
             else:
                 bg,border,fg=('#3a2a1a','#8a5724','#ffc48c') if dark else ('#fff1e6','#f0c49b','#b34a00')
         else:
-            if apple_music:
+            if liquid_glass:
+                bg,border,fg=(QColor(255,255,255,36),QColor(255,255,255,72),QColor('#f4f6fb')) if dark else (QColor(255,255,255,174),QColor(165,180,205,165),QColor('#2c364d'))
+            elif apple_music:
                 bg,border,fg=('#262629','#3a3a3c','#c7c7cc') if dark else ('#f5f5f7','#dcdce0','#48484a')
             else:
                 bg,border,fg=('#1b3639','#2d5054','#b8cfce') if dark else ('#eef3f2','#d4e0de','#395759')
@@ -193,7 +220,7 @@ class StatusBadgeDelegate(QStyledItemDelegate):
         rect=QRectF(option.rect.x()+4,option.rect.y()+(option.rect.height()-pill_h)/2,pill_w,pill_h)
         painter.setPen(QPen(QColor(border),1))
         painter.setBrush(QColor(bg))
-        painter.drawRoundedRect(rect,6,6)
+        painter.drawRoundedRect(rect,8 if liquid_glass else 6,8 if liquid_glass else 6)
         painter.setPen(QColor(fg))
         painter.drawText(rect,Qt.AlignmentFlag.AlignCenter,metrics.elidedText(text,Qt.TextElideMode.ElideRight,int(pill_w-10)))
         painter.restore()

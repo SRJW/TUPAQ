@@ -176,4 +176,44 @@ class VisualCoherenceTests(unittest.TestCase):
         self.assertFalse(w.library_table.property('appleMusic'))
         self.assertFalse(w.use_accent.isHidden())
 
+    def test_liquid_glass_visual_style_applies_surfaces_artwork_and_persists(self):
+        w = self.window
+        w.resize(1080, 720)
+        w.style_choice.setCurrentIndex(2)  # Liquid Glass
+        APP.processEvents()
+        self.assertEqual(w.scene.mood, 5)
+        self.assertTrue(w.library_table.property('liquidGlass'))
+        self.assertFalse(w.library_table.property('appleMusic'))
+        self.assertTrue(w.use_accent.isHidden())
+
+        # Artwork updates blurred ambient backdrop
+        from PySide6.QtGui import QPixmap, QColor
+        cover = QPixmap(64, 64)
+        cover.fill(QColor('#d89c2b'))
+        w.scene.set_artwork(cover, 'track-1')
+        self.assertIsNotNone(w.scene.artwork)
+        self.assertEqual(w.scene.artwork_key, 'track-1')
+
+        # Light mode & Diagnostics footer fit cleanly
+        w.theme_choice.setCurrentIndex(1)
+        w.navigate(3)
+        APP.processEvents()
+        self.assertFalse(w.scene.dark)
+        self.assertLessEqual(w.copy_diagnostic.geometry().bottom(), 700)
+
+        # Thumbnails for Liquid Glass differ from TUPAQ and Apple Music
+        tupaq_thumb = theme_thumbnail('dark', 'tupaq').toImage()
+        glass_thumb = theme_thumbnail('dark', 'liquid_glass').toImage()
+        self.assertNotEqual(tupaq_thumb, glass_thumb)
+
+        # Clear artwork and restore TUPAQ
+        w.scene.set_artwork(None)
+        self.assertIsNone(w.scene.artwork)
+        w.style_choice.setCurrentIndex(0)
+        w.theme_choice.setCurrentIndex(2)
+        APP.processEvents()
+        self.assertEqual(w.scene.mood, 3)
+        self.assertFalse(w.library_table.property('liquidGlass'))
+
+
 

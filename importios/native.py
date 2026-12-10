@@ -306,6 +306,44 @@ class AppFilesWorker(QThread):
             self.problem.emit(f'TUPAQ {VERSION}\n{error}\nDiagnóstico: {error.diagnostic}')
 
 
+class AppCodecWorker(QThread):
+    batch = Signal(int, str, dict)
+
+    def __init__(self, bundle_id, items, epoch, parent=None):
+        super().__init__(parent)
+        self.bundle_id = bundle_id
+        self.items = list(items)
+        self.epoch = epoch
+        self.loop = self.task = None
+
+    def stop(self):
+        self.requestInterruption()
+        if self.loop is not None and self.task is not None:
+            try:
+                self.loop.call_soon_threadsafe(self.task.cancel)
+            except RuntimeError:
+                pass
+
+    def run(self):
+        async def work():
+            from .app_files import inspect_m4a_codecs
+            self.loop = asyncio.get_running_loop()
+            self.task = asyncio.current_task()
+            await inspect_m4a_codecs(
+                self.bundle_id,
+                self.items,
+                on_batch=lambda mapping: self.batch.emit(self.epoch, self.bundle_id, mapping),
+                is_cancelled=self.isInterruptionRequested,
+            )
+
+        try:
+            asyncio.run(work())
+        except (Exception, asyncio.CancelledError):
+            pass
+        finally:
+            self.loop = self.task = None
+
+
 def csv_value(value):
     text = str(value if value is not None else '')
     return "'"+text if re.match(r'^\s*[=+@-]', text) else text
@@ -326,6 +364,8 @@ class Window(QMainWindow):
         self.library_worker = None
         self.transfer_worker = None
         self.app_worker = None
+        self.app_codec_worker = None
+        self.after_app_codec = None
         self.update_worker = None
         self.latest_release = None
         self.playlists = []
@@ -338,6 +378,10 @@ class Window(QMainWindow):
         self.app_list = []
         self.app_list_token = None
         self.app_entries = []
+        self.app_checked = set()
+        self.app_codec_cache = {}
+        self.app_codec_epoch = 0
+        self._updating_app_table = False
         self.app_current_bundle = None
         self.app_current_path = ''
         self.app_pending_refresh = False
@@ -398,7 +442,8 @@ class Window(QMainWindow):
                                    (self.export_incremental,'export_incremental',False),(self.convert_audio,'convert_audio',False),
                                    (self.auto_check_updates,'auto_check_updates',True)]:
             control.blockSignals(True);control.setChecked(settings.value(key,default,type=bool) if auto_connect else default);control.blockSignals(False)
-        self.style_choice.blockSignals(True);self.style_choice.setCurrentIndex(1 if auto_connect and settings.value('visual_style','tupaq')=='apple_music' else 0);self.style_choice.blockSignals(False)
+        saved_style=settings.value('visual_style','tupaq') if auto_connect else 'tupaq'
+        self.style_choice.blockSignals(True);self.style_choice.setCurrentIndex({'apple_music':1,'liquid_glass':2}.get(saved_style,0));self.style_choice.blockSignals(False)
         self.metadata_choice.blockSignals(True);self.metadata_choice.setCurrentIndex(1 if auto_connect and settings.value('metadata_policy','keep')=='filename' else 0);self.metadata_choice.blockSignals(False)
         self.export_structure.blockSignals(True);self.export_structure.setCurrentIndex(1 if auto_connect and settings.value('export_structure','flat')=='artist_album' else 0);self.export_structure.blockSignals(False)
         self.convert_codec.blockSignals(True);self.convert_codec.setCurrentIndex(1 if auto_connect and settings.value('convert_codec','alac')=='aac' else 0);self.convert_codec.blockSignals(False)
@@ -447,7 +492,7 @@ class Window(QMainWindow):
             has_dups = any(t.get('in_phone') for t in self.tracks.values())
             self.remove_duplicates.setVisible(has_dups)
             self.remove_duplicates.setEnabled(not busy and has_dups)
-        phone_busy = busy or self.library_worker is not None or self.device_worker is not None or self.app_worker is not None or self.after_artwork is not None
+        phone_busy = busy or self.library_worker is not None or self.device_worker is not None or self.app_worker is not None or self.after_artwork is not None or self.after_app_codec is not None
         self.device_button.setEnabled(not phone_busy)
         self.library_button.setEnabled(not phone_busy)
         self.import_phone.setEnabled(not phone_busy and bool(self.tracks))
@@ -492,9 +537,14 @@ class Window(QMainWindow):
             self.app_export.setEnabled(not phone_busy and has_app and bool(selected_app))
             self.app_delete.setEnabled(not phone_busy and has_app and bool(selected_app))
             visible_rows = self.app_table.rowCount()
+            if hasattr(self,'app_select_all'):
+                self.app_select_all.setEnabled(not phone_busy and has_app and visible_rows > 0)
             if self.app_entries:
                 if visible_rows != len(self.app_entries):
-                    self.app_entries_count.setText(tr(f'{visible_rows} de {len(self.app_entries)} elementos'))
+                    if selected_app:
+                        self.app_entries_count.setText(tr(f'{visible_rows} de {len(self.app_entries)} elementos · {len(selected_app)} seleccionados'))
+                    else:
+                        self.app_entries_count.setText(tr(f'{visible_rows} de {len(self.app_entries)} elementos'))
                 elif selected_app:
                     self.app_entries_count.setText(tr(f'{len(self.app_entries)} elementos · {len(selected_app)} seleccionados'))
                 else:
@@ -540,10 +590,14 @@ class Window(QMainWindow):
         self.update_context_status()
         self.schedule_artwork()
         self.library_empty.refresh()
+        if number != 4 and self.app_codec_worker is not None:
+            self.app_codec_worker.stop()
         if (number==4 and self.background_enabled and (self.usb_connected or self.connection_token is not None)
                 and self.app_list_token!=self.connection_token
                 and self.app_worker is None and self.transfer_worker is None and self.library_worker is None and self.device_worker is None and self.after_artwork is None):
             self.load_apps()
+        elif number == 4:
+            self.schedule_app_codecs()
 
     def focus_search(self):
         if self.pages.currentIndex() == 4 and hasattr(self, 'app_search'):
@@ -856,7 +910,7 @@ class Window(QMainWindow):
             settings.setValue('use_accent',self.use_accent.isChecked())
             settings.setValue('reduce_transparency',self.reduce_transparency.isChecked())
             if hasattr(self,'style_choice'):
-                settings.setValue('visual_style','apple_music' if self.style_choice.currentIndex()==1 else 'tupaq')
+                settings.setValue('visual_style',{1:'apple_music',2:'liquid_glass'}.get(self.style_choice.currentIndex(),'tupaq'))
 
     def pause_transfer(self):
         worker=self.transfer_worker
@@ -991,7 +1045,7 @@ class Window(QMainWindow):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.backup_root)))
 
     def poll_device(self):
-        if not self.background_enabled or not self.auto_read.isChecked() or self.worker is not None or self.thumbnail_worker is not None or self.app_worker is not None or self.after_artwork is not None:
+        if not self.background_enabled or not self.auto_read.isChecked() or self.worker is not None or self.thumbnail_worker is not None or self.app_worker is not None or self.app_codec_worker is not None or self.after_artwork is not None or self.after_app_codec is not None:
             return
         self.check_device(automatic=True)
 
@@ -1221,6 +1275,7 @@ class Window(QMainWindow):
     def clear_inspector(self):
         self.stop_audio_preview()
         self.preview_generation+=1;self.preview_key=None;self.preview_result={};self.preview_pending=None
+        self.scene.set_artwork(None)
         self.cover_metadata.setText('—');self.view_cover.setEnabled(False);self.view_lyrics.setEnabled(False);self.lyrics_status.setText(tr('No se ha detectado letra'))
         if hasattr(self, 'preview_play_button'):
             self.preview_play_button.setEnabled(False)
@@ -1255,6 +1310,8 @@ class Window(QMainWindow):
         image=QPixmap()
         if track.get('thumbnail'):image.loadFromData(track['thumbnail'])
         icon=self.library_model.icons.get(track.get('id'),self.default_music_icon)
+        cover_source=image if not image.isNull() else (icon.pixmap(96,96) if icon is not self.default_music_icon else None)
+        self.scene.set_artwork(cover_source,self.preview_identity(track))
         from .visuals import rounded_cover
         self.now_cover.setPixmap(rounded_cover(image if not image.isNull() else icon.pixmap(224,224),224))
         self.request_preview(track)
@@ -1293,11 +1350,13 @@ class Window(QMainWindow):
             if self.now_cover.property('previewImageKey')!=key or self.now_cover.pixmap().isNull():
                 pixmap=QPixmap.fromImage(image).scaled(round(224*ratio),round(224*ratio),Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation)
                 pixmap.setDevicePixelRatio(ratio);self.now_cover.setPixmap(pixmap);self.now_cover.setProperty('previewImageKey',key)
+            self.scene.set_artwork(image,self.preview_key)
             self.cover_metadata.setText(f"{result['cover_width']} × {result['cover_height']} px · {byte_label(result['cover_bytes'])} · {result['cover_format']}")
         elif result:
             self.cover_metadata.setText(tr('Sin carátula original accesible'))
             self.now_cover.setPixmap(self.default_music_icon.pixmap(96,96))
             self.now_cover.setProperty('previewImageKey',None)
+            self.scene.set_artwork(None)
         self.view_cover.setEnabled(bool(result.get('cover')))
         self.view_lyrics.setEnabled(bool(result.get('lyrics_text')))
 
@@ -1555,6 +1614,12 @@ class Window(QMainWindow):
             self.thumbnail_worker.stop()
             self.update_buttons()
             return
+        if self.app_codec_worker is not None:
+            self.after_app_codec = ('transfer',mode,selected,destination)
+            self.cancel_transfer_button.setText(tr('Cancelar'));self.cancel_transfer_button.setEnabled(True);self.cancel_transfer_button.setVisible(mode in ('import','export','export_app','delete','diagnose'))
+            self.app_codec_worker.stop()
+            self.update_buttons()
+            return
         try:
             self.backup_root.parent.mkdir(parents=True,exist_ok=True)
         except OSError:
@@ -1594,6 +1659,12 @@ class Window(QMainWindow):
             return
         worker=self.transfer_worker
         if worker is None:
+            if self.after_app_codec and self.after_app_codec[0]=='app_files' and self.after_app_codec[1] in ('upload','export','stage_music','delete'):
+                self.after_app_codec=None;self.cancel_transfer_button.hide();self.status.setText(tr('Operación cancelada antes de iniciar el envío.'));self.app_status.setText(tr('Operación cancelada antes de iniciar el envío.'));self.update_buttons()
+                return
+            if self.after_app_codec and self.after_app_codec[0]=='transfer' and self.after_app_codec[1] in ('import','export','export_app','delete','diagnose'):
+                self.after_app_codec=None;self.cancel_transfer_button.hide();self.status.setText(tr('Operación cancelada antes de iniciar el envío.'));self.update_buttons()
+                return
             if self.after_artwork and self.after_artwork[0]=='app_files' and self.after_artwork[1] in ('upload','export','stage_music','delete'):
                 self.after_artwork=None;self.cancel_transfer_button.hide();self.status.setText(tr('Operación cancelada antes de iniciar el envío.'));self.app_status.setText(tr('Operación cancelada antes de iniciar el envío.'));self.update_buttons()
                 return
@@ -1736,7 +1807,13 @@ class Window(QMainWindow):
         self.add_paths(paths)
 
     def check_device(self, automatic=False):
-        if self.device_worker is not None or self.transfer_worker is not None or self.library_worker is not None or self.app_worker is not None or self.after_artwork is not None:
+        if self.device_worker is not None or self.transfer_worker is not None or self.library_worker is not None or self.app_worker is not None or self.after_artwork is not None or self.after_app_codec is not None:
+            return
+        if self.app_codec_worker is not None:
+            if not automatic:
+                self.after_app_codec = ('device',)
+                self.app_codec_worker.stop()
+                self.update_buttons()
             return
         self.device_button.setEnabled(False)
         if not automatic:
@@ -1785,6 +1862,11 @@ class Window(QMainWindow):
         if self.thumbnail_worker is not None:
             self.after_artwork = ('library',automatic)
             self.thumbnail_worker.stop()
+            self.update_buttons()
+            return
+        if self.app_codec_worker is not None:
+            self.after_app_codec = ('library',automatic)
+            self.app_codec_worker.stop()
             self.update_buttons()
             return
         self.library_epoch += 1
@@ -2087,9 +2169,14 @@ class Window(QMainWindow):
                 QMessageBox.warning(self, tr('No se pudo guardar'), tr('Elige una carpeta donde tengas permiso para escribir.'))
 
     def reset_app_files(self):
+        self.app_codec_epoch += 1
+        self.after_app_codec = None
+        if self.app_codec_worker is not None:
+            self.app_codec_worker.stop()
         self.app_list = []
         self.app_list_token = None
         self.app_entries = []
+        self.app_checked.clear()
         self.app_current_bundle = None
         self.app_current_path = ''
         self.app_pending_refresh = False
@@ -2108,6 +2195,10 @@ class Window(QMainWindow):
             self.app_format_filter.clear()
             self.app_format_filter.addItem(str(tr('Todos los tipos')), '')
             self.app_format_filter.blockSignals(False)
+        if hasattr(self, 'app_select_all'):
+            self.app_select_all.blockSignals(True)
+            self.app_select_all.setCheckState(Qt.CheckState.Unchecked)
+            self.app_select_all.blockSignals(False)
         self.app_table.setRowCount(0)
         self.app_path_label.setText('/Documents')
         self.rebuild_app_breadcrumbs()
@@ -2130,6 +2221,10 @@ class Window(QMainWindow):
 
     def app_selected(self, index):
         bundle_id = self.app_selector.itemData(index) if index >= 0 else None
+        self.app_codec_epoch += 1
+        if self.app_codec_worker is not None:
+            self.app_codec_worker.stop()
+        self.app_checked.clear()
         if not bundle_id:
             self.app_current_bundle = None
             self.app_current_path = ''
@@ -2168,6 +2263,10 @@ class Window(QMainWindow):
         if not hasattr(self,'app_table'):
             return []
         by_rel = {entry['relative']: entry for entry in self.app_entries}
+        if self.app_checked:
+            checked_entries = [entry for entry in self.app_entries if entry['relative'] in self.app_checked]
+            if checked_entries:
+                return checked_entries
         selected = []
         for idx in self.app_table.selectionModel().selectedRows():
             item = self.app_table.item(idx.row(), 0)
@@ -2176,6 +2275,75 @@ class Window(QMainWindow):
                 if entry is not None:
                     selected.append(entry)
         return selected
+
+    def _sync_app_select_all(self):
+        if not hasattr(self, 'app_select_all') or not hasattr(self, 'app_table'):
+            return
+        visible_rels = set()
+        for row in range(self.app_table.rowCount()):
+            item = self.app_table.item(row, 0)
+            if item is not None:
+                rel = item.data(Qt.ItemDataRole.UserRole)
+                if rel:
+                    visible_rels.add(rel)
+        checked_visible = visible_rels & self.app_checked
+        self.app_select_all.blockSignals(True)
+        self.app_select_all.setCheckState(
+            Qt.CheckState.Checked if visible_rels and checked_visible == visible_rels
+            else Qt.CheckState.PartiallyChecked if checked_visible
+            else Qt.CheckState.Unchecked
+        )
+        self.app_select_all.blockSignals(False)
+
+    def app_item_changed(self, item):
+        if self._updating_app_table or item is None or item.column() != 0:
+            return
+        rel = item.data(Qt.ItemDataRole.UserRole)
+        if not rel:
+            return
+        if item.checkState() == Qt.CheckState.Checked:
+            self.app_checked.add(rel)
+        else:
+            self.app_checked.discard(rel)
+            if not self.app_checked:
+                self.app_table.clearSelection()
+        self._sync_app_select_all()
+        self.update_buttons()
+
+    def toggle_all_app_entries(self, checked=None):
+        if not hasattr(self, 'app_table'):
+            return
+        visible_rels = []
+        for row in range(self.app_table.rowCount()):
+            item = self.app_table.item(row, 0)
+            if item is not None:
+                rel = item.data(Qt.ItemDataRole.UserRole)
+                if rel:
+                    visible_rels.append((item, rel))
+        if not visible_rels:
+            self._sync_app_select_all()
+            self.update_buttons()
+            return
+        rel_set = {rel for _, rel in visible_rels}
+        if self.sender() is getattr(self, 'app_select_all', None) or checked is None:
+            want_checked = not (rel_set <= self.app_checked)
+        else:
+            want_checked = bool(checked)
+        self._updating_app_table = True
+        try:
+            state = Qt.CheckState.Checked if want_checked else Qt.CheckState.Unchecked
+            for item, rel in visible_rels:
+                if want_checked:
+                    self.app_checked.add(rel)
+                else:
+                    self.app_checked.discard(rel)
+                item.setCheckState(state)
+        finally:
+            self._updating_app_table = False
+        if not want_checked and not self.app_checked:
+            self.app_table.clearSelection()
+        self._sync_app_select_all()
+        self.update_buttons()
 
     def choose_app_files(self):
         if not self.app_current_bundle:
@@ -2267,6 +2435,13 @@ class Window(QMainWindow):
             self.thumbnail_worker.stop()
             self.update_buttons()
             return
+        if self.app_codec_worker is not None:
+            self.after_app_codec = ('app_files', action, bundle_id, relative, payload)
+            self.cancel_transfer_button.setText(tr('Cancelar'));self.cancel_transfer_button.setEnabled(True)
+            self.cancel_transfer_button.setVisible(action in ('upload', 'export', 'stage_music', 'delete'))
+            self.app_codec_worker.stop()
+            self.update_buttons()
+            return
         labels = {
             'list_apps': 'Leyendo las apps compatibles del iPhone…',
             'list_folder': 'Leyendo la carpeta de la aplicación…',
@@ -2328,6 +2503,7 @@ class Window(QMainWindow):
                 if self.app_current_bundle != previous:
                     self.app_current_path = ''
                     self.app_entries = []
+                    self.app_checked.clear()
                 if not self.pending_ios_copy or self.pages.currentIndex() == 4:
                     self.app_pending_refresh = True
                 message = tr(f'{len(apps)} apps con intercambio de archivos disponibles.')
@@ -2335,15 +2511,23 @@ class Window(QMainWindow):
                 self.app_current_bundle = None
                 self.app_current_path = ''
                 self.app_entries = []
+                self.app_checked.clear()
                 self.populate_app_table()
                 message = tr('No se encontraron apps con intercambio de archivos habilitado en este iPhone.')
             self.app_selector.blockSignals(False)
             self.app_status.setText(message)
             self.status.setText(message)
         elif action == 'list_folder':
+            previous_path = self.app_current_path
             self.app_current_bundle = result.get('bundle_id', self.app_current_bundle)
             self.app_current_path = result.get('relative', '')
             self.app_entries = result.get('entries', [])
+            if self.app_current_path != previous_path:
+                self.app_checked.clear()
+            else:
+                self.app_checked.intersection_update(e['relative'] for e in self.app_entries)
+            self.app_codec_epoch += 1
+            self._apply_cached_app_codecs()
             self.populate_app_table()
             message = tr('Carpeta vacía.') if not self.app_entries else tr(f'{len(self.app_entries)} elementos en la carpeta.')
             self.app_status.setText(message)
@@ -2352,6 +2536,8 @@ class Window(QMainWindow):
             self.app_current_path = result.get('relative', self.app_current_path)
             if result.get('entries') is not None:
                 self.app_entries = result['entries']
+                self.app_checked.intersection_update(e['relative'] for e in self.app_entries)
+                self._apply_cached_app_codecs()
                 self.populate_app_table()
             message = tr('Carpeta creada y verificada en el iPhone.')
             self.app_status.setText(message)
@@ -2360,6 +2546,8 @@ class Window(QMainWindow):
             self.app_current_path = result.get('relative', self.app_current_path)
             if result.get('entries') is not None:
                 self.app_entries = result['entries']
+                self.app_checked.intersection_update(e['relative'] for e in self.app_entries)
+                self._apply_cached_app_codecs()
                 self.populate_app_table()
             message = tr('Elemento renombrado y verificado en el iPhone.')
             self.app_status.setText(message)
@@ -2367,6 +2555,8 @@ class Window(QMainWindow):
         elif action == 'upload':
             if result.get('entries') is not None:
                 self.app_entries = result['entries']
+                self.app_checked.intersection_update(e['relative'] for e in self.app_entries)
+                self._apply_cached_app_codecs()
                 self.populate_app_table()
             elif result.get('cancelled'):
                 self.app_pending_refresh = True
@@ -2402,6 +2592,8 @@ class Window(QMainWindow):
         elif action == 'delete':
             if result.get('entries') is not None:
                 self.app_entries = result['entries']
+                self.app_checked.intersection_update(e['relative'] for e in self.app_entries)
+                self._apply_cached_app_codecs()
                 self.populate_app_table()
             elif result.get('cancelled'):
                 self.app_pending_refresh = True
@@ -2443,16 +2635,21 @@ class Window(QMainWindow):
             self.load_app_folder(self.app_current_path)
         else:
             self.schedule_artwork()
+            self.schedule_app_codecs()
 
     def refresh_app_table_icons(self):
         if not hasattr(self,'app_table'):return
         by_rel = {entry['relative']: entry for entry in self.app_entries}
-        for row in range(self.app_table.rowCount()):
-            item = self.app_table.item(row, 0)
-            if item is None:continue
-            entry = by_rel.get(item.data(Qt.ItemDataRole.UserRole))
-            if entry is not None:
-                item.setIcon(self.default_folder_icon if entry.get('kind') == 'dir' else self.default_file_icon)
+        self._updating_app_table = True
+        try:
+            for row in range(self.app_table.rowCount()):
+                item = self.app_table.item(row, 0)
+                if item is None:continue
+                entry = by_rel.get(item.data(Qt.ItemDataRole.UserRole))
+                if entry is not None:
+                    item.setIcon(self.default_folder_icon if entry.get('kind') == 'dir' else self.default_file_icon)
+        finally:
+            self._updating_app_table = False
 
     def rebuild_app_breadcrumbs(self):
         if not hasattr(self,'app_breadcrumbs'):return
@@ -2490,6 +2687,21 @@ class Window(QMainWindow):
         ext = Path(entry.get('name', '')).suffix.lstrip('.').strip().upper()
         return ext if ext and len(ext) <= 16 and ext.isalnum() else ''
 
+    @staticmethod
+    def _app_codec_cache_key(bundle_id, entry):
+        modified = entry.get('modified')
+        mtime = modified.timestamp() if hasattr(modified, 'timestamp') else None
+        return (bundle_id, entry.get('relative'), entry.get('size'), mtime)
+
+    def _apply_cached_app_codecs(self):
+        if not self.app_current_bundle:
+            return
+        for entry in self.app_entries:
+            if self._app_entry_extension(entry) == 'M4A' and 'codec' not in entry:
+                key = self._app_codec_cache_key(self.app_current_bundle, entry)
+                if key in self.app_codec_cache:
+                    entry['codec'] = self.app_codec_cache[key]
+
     @classmethod
     def _app_entry_type_label(cls, entry):
         kind = entry.get('kind', 'file')
@@ -2498,7 +2710,28 @@ class Window(QMainWindow):
         if kind == 'link':
             return tr('Enlace')
         ext = cls._app_entry_extension(entry)
+        codec = str(entry.get('codec') or '').upper()
+        if ext == 'M4A' and codec in ('AAC', 'ALAC'):
+            return tr(f'Archivo M4A · {codec}')
         return tr(f'Archivo {ext}') if ext else tr('Archivo')
+
+    @classmethod
+    def _app_entry_type_sort_key(cls, entry):
+        from .models import text_key
+        kind = entry.get('kind', 'file')
+        if kind == 'dir':
+            return '0:' + text_key(entry.get('name', ''))
+        if kind != 'file':
+            return '2:' + text_key(entry.get('name', ''))
+        ext = cls._app_entry_extension(entry)
+        codec = str(entry.get('codec') or '').upper()
+        if ext == 'M4A' and codec in ('AAC', 'ALAC'):
+            type_token = f'm4a:{codec.casefold()}'
+        elif ext:
+            type_token = ext.casefold()
+        else:
+            type_token = '~'
+        return f'1:{type_token}:' + text_key(entry.get('name', ''))
 
     @classmethod
     def _app_entry_matches_filter(cls, entry, filter_value):
@@ -2513,9 +2746,19 @@ class Window(QMainWindow):
             from .audio import EXTENSIONS
             from .transcode import CONVERTIBLE_EXTENSIONS
             suffix = Path(entry.get('name', '')).suffix.casefold()
-            return suffix in EXTENSIONS or suffix in CONVERTIBLE_EXTENSIONS
+            return suffix in EXTENSIONS or suffix in CONVERTIBLE_EXTENSIONS or suffix == '.aac'
         if filter_value == 'no_ext':
             return kind == 'file' and not cls._app_entry_extension(entry)
+        if filter_value == 'codec:AAC':
+            if kind != 'file':
+                return False
+            ext = cls._app_entry_extension(entry)
+            return ext == 'AAC' or (ext == 'M4A' and str(entry.get('codec') or '').upper() == 'AAC')
+        if filter_value == 'codec:ALAC':
+            if kind != 'file':
+                return False
+            ext = cls._app_entry_extension(entry)
+            return ext == 'ALAC' or (ext == 'M4A' and str(entry.get('codec') or '').upper() == 'ALAC')
         if filter_value.startswith('ext:'):
             return kind == 'file' and cls._app_entry_extension(entry) == filter_value[4:]
         return True
@@ -2525,11 +2768,13 @@ class Window(QMainWindow):
             return
         from .audio import EXTENSIONS
         from .transcode import CONVERTIBLE_EXTENSIONS
-        audio_exts = {e.casefold() for e in EXTENSIONS} | {e.casefold() for e in CONVERTIBLE_EXTENSIONS}
+        audio_exts = {e.casefold() for e in EXTENSIONS} | {e.casefold() for e in CONVERTIBLE_EXTENSIONS} | {'.aac'}
         previous = self.app_format_filter.currentData()
         dir_count = 0
         audio_count = 0
         no_ext_count = 0
+        aac_count = 0
+        alac_count = 0
         ext_counts = {}
         for entry in self.app_entries:
             kind = entry.get('kind', 'file')
@@ -2540,6 +2785,11 @@ class Window(QMainWindow):
                 if suffix in audio_exts:
                     audio_count += 1
                 ext = self._app_entry_extension(entry)
+                codec = str(entry.get('codec') or '').upper()
+                if ext == 'AAC' or (ext == 'M4A' and codec == 'AAC'):
+                    aac_count += 1
+                if ext == 'ALAC' or (ext == 'M4A' and codec == 'ALAC'):
+                    alac_count += 1
                 if ext:
                     ext_counts[ext] = ext_counts.get(ext, 0) + 1
                 else:
@@ -2551,8 +2801,20 @@ class Window(QMainWindow):
             self.app_format_filter.addItem(str(tr(f'Carpetas ({dir_count})')), 'dir')
         if audio_count:
             self.app_format_filter.addItem(str(tr(f'Audio ({audio_count})')), 'audio')
+        added_codecs = False
         for ext in sorted(ext_counts):
+            if ext in ('AAC', 'ALAC'):
+                continue
             self.app_format_filter.addItem(f'{ext} ({ext_counts[ext]})', f'ext:{ext}')
+            if ext == 'M4A':
+                self.app_format_filter.addItem(str(tr(f'M4A · AAC ({aac_count})')), 'codec:AAC')
+                self.app_format_filter.addItem(str(tr(f'M4A · ALAC ({alac_count})')), 'codec:ALAC')
+                added_codecs = True
+        if not added_codecs:
+            if aac_count:
+                self.app_format_filter.addItem(str(tr(f'M4A · AAC ({aac_count})')), 'codec:AAC')
+            if alac_count:
+                self.app_format_filter.addItem(str(tr(f'M4A · ALAC ({alac_count})')), 'codec:ALAC')
         if no_ext_count:
             self.app_format_filter.addItem(str(tr(f'Sin extensión ({no_ext_count})')), 'no_ext')
         if previous:
@@ -2560,6 +2822,101 @@ class Window(QMainWindow):
             if idx >= 0:
                 self.app_format_filter.setCurrentIndex(idx)
         self.app_format_filter.blockSignals(False)
+
+    def schedule_app_codecs(self):
+        if (not self.background_enabled or self.closing or self.pages.currentIndex() != 4
+                or not self.app_current_bundle or not self.app_entries
+                or self.app_codec_worker is not None or self.app_worker is not None
+                or self.transfer_worker is not None or self.library_worker is not None
+                or self.device_worker is not None or self.thumbnail_worker is not None
+                or self.after_artwork is not None or self.after_app_codec is not None):
+            return
+        bundle_id = self.app_current_bundle
+        pending_items = []
+        seen = set()
+        if hasattr(self, 'app_table'):
+            by_rel = {e['relative']: e for e in self.app_entries}
+            for row in range(self.app_table.rowCount()):
+                item = self.app_table.item(row, 0)
+                if item is None:
+                    continue
+                rel = item.data(Qt.ItemDataRole.UserRole)
+                entry = by_rel.get(rel)
+                if entry and self._app_entry_extension(entry) == 'M4A' and 'codec' not in entry:
+                    key = self._app_codec_cache_key(bundle_id, entry)
+                    if key not in self.app_codec_cache:
+                        pending_items.append((entry['relative'], entry.get('size')))
+                        seen.add(entry['relative'])
+        for entry in self.app_entries:
+            if entry['relative'] in seen:
+                continue
+            if self._app_entry_extension(entry) == 'M4A' and 'codec' not in entry:
+                key = self._app_codec_cache_key(bundle_id, entry)
+                if key not in self.app_codec_cache:
+                    pending_items.append((entry['relative'], entry.get('size')))
+        if not pending_items:
+            return
+        self.app_codec_worker = AppCodecWorker(bundle_id, pending_items, self.app_codec_epoch, self)
+        self.app_codec_worker.batch.connect(self.app_codec_batch_ready)
+        self.app_codec_worker.finished.connect(self.app_codec_finished)
+        self.app_codec_worker.start()
+
+    def app_codec_batch_ready(self, epoch, bundle_id, mapping):
+        if epoch != self.app_codec_epoch or bundle_id != self.app_current_bundle or not mapping:
+            return
+        by_rel = {e['relative']: e for e in self.app_entries}
+        updated_rels = set()
+        for rel, codec in mapping.items():
+            entry = by_rel.get(rel)
+            if entry is None:
+                continue
+            key = self._app_codec_cache_key(bundle_id, entry)
+            self.app_codec_cache[key] = codec
+            entry['codec'] = codec
+            updated_rels.add(rel)
+        if not updated_rels:
+            return
+        fmt_filter = self.app_format_filter.currentData() if hasattr(self, 'app_format_filter') else ''
+        if fmt_filter in ('codec:AAC', 'codec:ALAC'):
+            self.populate_app_table()
+            return
+        self.refresh_app_format_filter()
+        if hasattr(self, 'app_table'):
+            sorting = self.app_table.isSortingEnabled()
+            self.app_table.setSortingEnabled(False)
+            self._updating_app_table = True
+            try:
+                for row in range(self.app_table.rowCount()):
+                    name_item = self.app_table.item(row, 0)
+                    if name_item is None:
+                        continue
+                    rel = name_item.data(Qt.ItemDataRole.UserRole)
+                    if rel in updated_rels:
+                        entry = by_rel[rel]
+                        kind_item = self.app_table.item(row, 1)
+                        if kind_item is not None:
+                            kind_item.setText(self._app_entry_type_label(entry))
+                            kind_item.setData(SORT_ROLE, self._app_entry_type_sort_key(entry))
+            finally:
+                self._updating_app_table = False
+                self.app_table.setSortingEnabled(sorting)
+
+    def app_codec_finished(self):
+        worker = self.app_codec_worker
+        self.app_codec_worker = None
+        if worker is not None:
+            worker.deleteLater()
+        pending, self.after_app_codec = self.after_app_codec, None
+        self.update_buttons()
+        if pending:
+            if pending[0] == 'device':
+                self.check_device()
+            elif pending[0] == 'library':
+                self.load_library(automatic=pending[1])
+            elif pending[0] == 'app_files':
+                self.start_app_action(*pending[1:])
+            elif pending[0] == 'transfer':
+                self.start_transfer(*pending[1:])
 
     def populate_app_table(self, *ignored):
         if not hasattr(self,'app_table'):return
@@ -2581,12 +2938,12 @@ class Window(QMainWindow):
             self.app_entries_count.setText('')
         sorting = self.app_table.isSortingEnabled()
         self.app_table.setSortingEnabled(False)
+        self._updating_app_table = True
         try:
             self.app_table.setRowCount(0)
             for row, entry in enumerate(visible):
                 self.app_table.insertRow(row)
                 kind = entry.get('kind', 'file')
-                ext = self._app_entry_extension(entry)
                 kind_label = self._app_entry_type_label(entry)
                 size = entry.get('size')
                 modified = entry.get('modified')
@@ -2594,11 +2951,12 @@ class Window(QMainWindow):
                 name_item = SortableItem(entry['name'])
                 name_item.setData(Qt.ItemDataRole.UserRole, entry['relative'])
                 name_item.setData(SORT_ROLE, ('0:' if kind == 'dir' else '1:') + text_key(entry['name']))
+                name_item.setFlags(name_item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                name_item.setCheckState(Qt.CheckState.Checked if entry['relative'] in self.app_checked else Qt.CheckState.Unchecked)
                 if hasattr(self,'default_folder_icon'):
                     name_item.setIcon(self.default_folder_icon if kind == 'dir' else self.default_file_icon)
                 kind_item = SortableItem(kind_label)
-                kind_sort = ('0:' if kind == 'dir' else f'1:{ext.casefold()}:' if kind == 'file' and ext else '1:~:' if kind == 'file' else '2:') + text_key(entry['name'])
-                kind_item.setData(SORT_ROLE, kind_sort)
+                kind_item.setData(SORT_ROLE, self._app_entry_type_sort_key(entry))
                 size_item = SortableItem('—' if size is None else byte_label(size))
                 size_item.setData(SORT_ROLE, -1 if size is None else size)
                 size_item.setTextAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter)
@@ -2609,14 +2967,17 @@ class Window(QMainWindow):
                     self.app_table.setItem(row, col, item)
                 self.app_table.setRowHeight(row, max(40, QFontMetrics(self.app_table.font()).height() + 14))
         finally:
+            self._updating_app_table = False
             self.app_table.setSortingEnabled(sorting)
+        self._sync_app_select_all()
+        self.update_buttons()
 
     def dragEnterEvent(self, event):
         if not any(url.isLocalFile() for url in event.mimeData().urls()):
             event.ignore();return
         if self.pages.currentIndex() == 4:
             busy = (self.worker is not None or self.transfer_worker is not None or self.app_worker is not None
-                    or self.library_worker is not None or self.device_worker is not None or self.after_artwork is not None)
+                    or self.library_worker is not None or self.device_worker is not None or self.after_artwork is not None or self.after_app_codec is not None)
             if not busy and self.app_current_bundle:
                 self.drop_veil.reveal('Suelta archivos o carpetas aquí', 'Se copiarán en la carpeta actual de la aplicación seleccionada.')
                 event.acceptProposedAction()
@@ -2664,6 +3025,7 @@ class Window(QMainWindow):
         self.motion.set_enabled(False)
         self.closing=True;self.preview_pending=None;self.preview_generation+=1
         self.after_artwork = None
+        self.after_app_codec = None
         self.device_timer.stop()
         self.artwork_timer.stop()
         if hasattr(self, 'update_timer'):
@@ -2671,6 +3033,9 @@ class Window(QMainWindow):
         if self.thumbnail_worker is not None:
             self.thumbnail_worker.stop()
             self.thumbnail_worker.wait()
+        if self.app_codec_worker is not None:
+            self.app_codec_worker.stop()
+            self.app_codec_worker.wait()
         if self.worker is not None:
             self.worker.requestInterruption()
             self.worker.wait()
