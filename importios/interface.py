@@ -1,5 +1,6 @@
 """Native teal/orange desktop composition shared by light and dark appearances."""
 from pathlib import Path
+import sys
 from PySide6.QtCore import Qt,QSize
 from PySide6.QtGui import QColor,QPalette,QFont,QFontMetrics,QPainter,QPixmap,QPen,QLinearGradient
 from PySide6.QtWidgets import (QWidget,QFrame,QVBoxLayout,QHBoxLayout,QButtonGroup,QStackedWidget,
@@ -49,21 +50,21 @@ def _paint_theme_preview(painter,dark,style='tupaq'):
     glass=style=='liquid_glass'
     if glass:
         grad=QLinearGradient(1,1,105,57)
-        grad.setColorAt(0,QColor('#362c24' if dark else '#e7f0fb'))
-        grad.setColorAt(.55,QColor('#211d2a' if dark else '#eef1fb'))
-        grad.setColorAt(1,QColor('#18243a' if dark else '#e6f5f2'))
-        painter.setPen(QPen(QColor(255,255,255,95 if dark else 220),.9))
+        grad.setColorAt(0,QColor('#2c241d' if dark else '#e7f0fb'))
+        grad.setColorAt(.55,QColor('#1c2030' if dark else '#eef3fb'))
+        grad.setColorAt(1,QColor('#14253a' if dark else '#e4f5f2'))
+        painter.setPen(QPen(QColor(255,255,255,105 if dark else 220),.9))
         painter.setBrush(grad)
-        painter.drawRoundedRect(1,1,104,56,7,7)
-        painter.setPen(QPen(QColor(255,255,255,48 if dark else 190),.7))
-        painter.setBrush(QColor(255,255,255,22 if dark else 150))
-        painter.drawRoundedRect(3,3,23,52,5,5)
+        painter.drawRoundedRect(1,1,104,56,8,8)
+        painter.setPen(QPen(QColor(255,255,255,70 if dark else 200),.8))
+        painter.setBrush(QColor(255,255,255,26 if dark else 165))
+        painter.drawRoundedRect(4,4,22,50,6,6)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor('#8e5cff' if dark else '#5856d6'))
-        painter.drawRoundedRect(5,17,19,7,3.5,3.5)
-        painter.setBrush(QColor(255,255,255,26 if dark else 185))
+        painter.setBrush(QColor('#0a84ff' if dark else '#007aff'))
+        painter.drawRoundedRect(6,17,18,7,3.5,3.5)
+        painter.setBrush(QColor(255,255,255,28 if dark else 190))
         painter.drawRoundedRect(30,8,69,14,7,7)
-        painter.setBrush(QColor('#7d3c98' if dark else '#5856d6'))
+        painter.setBrush(QColor('#0a84ff' if dark else '#007aff'))
         painter.drawRoundedRect(31,27,66,7,3.5,3.5)
         painter.setPen(QPen(QColor(255,255,255,34 if dark else 90),1))
         for y in (39,45,51):painter.drawLine(31,y,97,y)
@@ -100,11 +101,14 @@ def theme_thumbnail(mode,style='tupaq'):
 
 
 def build(window):
+    window.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground,True)
+    from .native_glass import NativeGlassController
+    window.native_glass=NativeGlassController(window)
     root=Atmosphere();window.scene=root;window.setCentralWidget(root)
     shell=QVBoxLayout(root);window.shell_layout=shell;shell.setContentsMargins(0,0,0,0);shell.setSpacing(0)
     outer=QHBoxLayout();window.top_layout=outer;outer.setSpacing(0);outer.setContentsMargins(0,0,0,0);shell.addLayout(outer,1)
     sidebar=QFrame();sidebar.setObjectName('sidebar');sidebar.setFixedWidth(180);window.sidebar=sidebar
-    side=QVBoxLayout(sidebar);side.setContentsMargins(14,22,14,16);side.setSpacing(6)
+    side=QVBoxLayout(sidebar);window.sidebar_layout=side;side.setContentsMargins(14,22,14,16);side.setSpacing(6)
     brand_row=QHBoxLayout();brand_row.setSpacing(10);mark=QLabel();mark.setPixmap(app_icon().pixmap(32,32));brand_row.addWidget(mark)
     brand=text_label('TUPAQ','brand');brand_row.addWidget(brand);brand_row.addStretch();side.addLayout(brand_row);side.addSpacing(22)
     window.navigation=QButtonGroup(window);window.nav_buttons=[None]*5
@@ -540,14 +544,14 @@ def apply_theme(window):
         for idx,preview in window.theme_previews.items():
             preview.setPixmap(theme_thumbnail('dark' if idx==2 else 'light' if idx==1 else 'system',style_key))
     if liquid_glass:
-        c=({'bg':'#191a20','side':'#20222a','card':'#242731','cardEnd':'#1c1e26','text':'#f5f6fa','muted':'#b8becb',
-            'border':'#4c5163','rowLine':'rgba(255,255,255,0.10)','button':'#2e313d','hover':'#3d4152','selected':'#7d3c98','selectedText':'#ffffff','alternate':'transparent',
-            'orange':'#8e5cff','primaryText':'#ffffff','primaryHover':'#a178ff','nav':'#7d3c98','navBorder':'rgba(255,255,255,0.34)','settingsActive':'#3c2c4d','settingsBorder':'rgba(255,255,255,0.28)',
-            'battery':'#34d399'} if dark else
-           {'bg':'#edf2f9','side':'#e8eff8','card':'#f7faff','cardEnd':'#edf3fc','text':'#141926','muted':'#525c72',
-            'border':'#c5d1e3','rowLine':'rgba(20,30,55,0.08)','button':'#f8fbff','hover':'#e6eefb','selected':'#5856d6','selectedText':'#ffffff','alternate':'transparent',
-            'orange':'#5856d6','primaryText':'#ffffff','primaryHover':'#4745c2','nav':'#5856d6','navBorder':'rgba(255,255,255,0.88)','settingsActive':'#e3e5fc','settingsBorder':'#aeb2ef',
-            'battery':'#1fa971'})
+        c=({'bg':'#16181f','side':'#1d1f27','card':'#22252e','cardEnd':'#1a1c24','text':'#f5f7fc','muted':'#b9c0ce',
+            'border':'#4b5162','rowLine':'rgba(255,255,255,0.09)','button':'#2c303c','hover':'#3a3f4f','selected':'#0a84ff','selectedText':'#ffffff','alternate':'transparent',
+            'orange':'#0a84ff','primaryText':'#ffffff','primaryHover':'#389cff','nav':'#0a84ff','navBorder':'rgba(255,255,255,0.34)','settingsActive':'#243852','settingsBorder':'rgba(255,255,255,0.28)',
+            'battery':'#30d158'} if dark else
+           {'bg':'#eaf0f8','side':'#e6edf7','card':'#f7faff','cardEnd':'#eef4fc','text':'#131824','muted':'#525c70',
+            'border':'#c4d0e2','rowLine':'rgba(20,30,55,0.08)','button':'#f8fbff','hover':'#e5eefb','selected':'#007aff','selectedText':'#ffffff','alternate':'transparent',
+            'orange':'#007aff','primaryText':'#ffffff','primaryHover':'#0063d1','nav':'#007aff','navBorder':'rgba(255,255,255,0.88)','settingsActive':'#dcebff','settingsBorder':'#9ec6f7',
+            'battery':'#28cd41'})
     elif apple_music:
         c=({'bg':'#121214','side':'#18181b','card':'#1c1c1e','cardEnd':'#1a1a1c','text':'#f5f5f7','muted':'#8e8e93',
             'border':'#2c2c2e','rowLine':'rgba(255,255,255,0.06)','button':'#242426','hover':'#2c2c2e','selected':'#331b21','alternate':'#17171a',
@@ -577,28 +581,45 @@ def apply_theme(window):
                      (QPalette.ColorRole.Dark,'muted'),(QPalette.ColorRole.Shadow,'border'),(QPalette.ColorRole.Light,'hover'),(QPalette.ColorRole.Highlight,'selected')]:palette.setColor(role,QColor(c[key]))
     palette.setColor(QPalette.ColorRole.HighlightedText,QColor(selected_fg))
     window.setPalette(palette)
-    window.scene.set_scene(dark,5 if liquid_glass else 4 if apple_music else 3)
+    if hasattr(window,'top_layout') and hasattr(window,'sidebar_layout'):
+        if liquid_glass:
+            window.top_layout.setContentsMargins(10,10,0,6)
+            window.sidebar_layout.setContentsMargins(14,42 if sys.platform=='darwin' else 20,14,16)
+        else:
+            window.top_layout.setContentsMargins(0,0,0,0)
+            window.sidebar_layout.setContentsMargins(14,22,14,16)
+    native_active=False
+    if hasattr(window,'native_glass'):
+        if liquid_glass:
+            native_active=window.native_glass.apply(dark=dark,reduced=reduced,appearance_mode=selection)
+        else:
+            window.native_glass.clear()
+    window.scene.set_scene(dark,5 if liquid_glass else 4 if apple_music else 3,native_glass=native_active)
     if getattr(window.scene,'reduced',False)!=reduced:window.scene.reduced=reduced;window.scene.cache=None;window.scene.update()
     from .typography import css_family
     app=QApplication.instance();family=css_family(getattr(app,'typography_family',app.font().family()));base=app.font().pointSizeF()
     material=lambda color:'rgba('+','.join(str(v) for v in QColor(color).getRgb()[:3])+',244)'
     if liquid_glass:
-        glass_rim=('rgba(255,255,255,0.22)' if dark else 'rgba(255,255,255,0.90)') if not reduced else c['border']
-        side_bg=(('qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 rgba(255,255,255,0.11),stop:1 rgba(255,255,255,0.04))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.72),stop:1 rgba(255,255,255,0.48))') if not reduced else c['side'])
-        panel_bg=(('qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.16),stop:0.18 rgba(255,255,255,0.09),stop:1 rgba(255,255,255,0.05))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.86),stop:1 rgba(255,255,255,0.62))') if not reduced else c['card'])
-        ctrl_bg=(('qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.19),stop:1 rgba(255,255,255,0.09))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.94),stop:1 rgba(255,255,255,0.74))') if not reduced else c['button'])
-        ctrl_hover=('rgba(255,255,255,0.20)' if dark else 'rgba(255,255,255,0.96)') if not reduced else c['hover']
-        table_bg=('rgba(18,20,28,0.20)' if dark else 'rgba(255,255,255,0.48)') if not reduced else c['card']
-        table_sel=('rgba(125,60,152,0.86)' if dark else 'rgba(88,86,214,0.90)') if not reduced else c['selected']
-        header_bg=('rgba(255,255,255,0.06)' if dark else 'rgba(255,255,255,0.52)') if not reduced else c['card']
-        nav_active=('qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 rgba(142,92,255,0.86),stop:1 rgba(125,60,152,0.82))' if dark else 'qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 rgba(102,99,232,0.94),stop:1 rgba(88,86,214,0.92))') if not reduced else c['nav']
-        activity_css=(f"background:{('qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(24,26,34,0.78),stop:1 rgba(14,15,20,0.88))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.82),stop:1 rgba(240,245,252,0.90))') if not reduced else c['side']};border:1px solid {glass_rim};border-radius:15px;margin:0 14px 6px 14px;")
-        popup_bg=('rgba(28,30,40,248)' if dark else 'rgba(250,252,255,248)')
+        mac_os_glass=native_active and sys.platform=='darwin'
+        glass_rim=('rgba(255,255,255,0.26)' if dark else 'rgba(255,255,255,0.92)') if not reduced else c['border']
+        side_bg=('transparent' if mac_os_glass else (('qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 rgba(255,255,255,0.14),stop:1 rgba(255,255,255,0.05))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.78),stop:1 rgba(255,255,255,0.52))') if not reduced else c['side']))
+        side_css=f"background:{side_bg};border:1px solid {glass_rim};border-radius:18px;"
+        panel_bg=(('qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.15),stop:0.16 rgba(255,255,255,0.08),stop:1 rgba(255,255,255,0.04))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.84),stop:1 rgba(255,255,255,0.60))') if not reduced else c['card'])
+        ctrl_bg=(('qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.20),stop:1 rgba(255,255,255,0.09))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.92),stop:1 rgba(255,255,255,0.70))') if not reduced else c['button'])
+        ctrl_hover=('rgba(255,255,255,0.22)' if dark else 'rgba(255,255,255,0.96)') if not reduced else c['hover']
+        table_bg=('rgba(255,255,255,0.05)' if dark else 'rgba(255,255,255,0.44)') if not reduced else c['card']
+        table_sel=('rgba(10,132,255,0.82)' if dark else 'rgba(0,122,255,0.88)') if not reduced else c['selected']
+        header_bg=('rgba(255,255,255,0.05)' if dark else 'rgba(255,255,255,0.50)') if not reduced else c['card']
+        nav_active=('qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 rgba(10,132,255,0.84),stop:1 rgba(38,108,244,0.76))' if dark else 'qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 rgba(0,122,255,0.92),stop:1 rgba(10,104,232,0.88))') if not reduced else c['nav']
+        act_bg='transparent' if mac_os_glass else (('qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.14),stop:1 rgba(255,255,255,0.06))' if dark else 'qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(255,255,255,0.82),stop:1 rgba(242,246,252,0.88))') if not reduced else c['side'])
+        activity_css=f"background:{act_bg};border:1px solid {glass_rim};border-radius:15px;margin:0 12px 6px 12px;"
+        popup_bg=('rgba(26,28,36,248)' if dark else 'rgba(250,252,255,248)')
         inspector_bg='transparent' if not reduced else c['bg']
         card_radius,ctrl_radius,pill_radius,nav_radius=16,12,11,11
     else:
         glass_rim=c['border']
         side_bg=c['side']
+        side_css=f"background:{side_bg};border:0;border-right:1px solid {glass_rim};"
         panel_bg=c['card'] if reduced else f"qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 {material(c['card'])},stop:1 {material(c['cardEnd'])})"
         ctrl_bg=c['button']
         ctrl_hover=c['hover']
@@ -614,18 +635,19 @@ def apply_theme(window):
     chevron=(Path(__file__).with_name('assets')/('chevron-dark.svg' if dark else 'chevron-light.svg')).as_posix()
     nav_checked_border=f"border:1px solid {c['navBorder']};border-radius:{nav_radius}px;" if (apple_music or liquid_glass) else f"border:1px solid {c['navBorder']};border-left:3px solid {c['orange']};"
     settings_checked_border=f"border:1px solid {c['settingsBorder']};border-radius:{nav_radius}px;" if liquid_glass else f"border:1px solid {c['settingsBorder']};border-left:3px solid {c['orange']};"
-    banner_bg=('rgba(142,92,255,0.18)' if dark else 'rgba(88,86,214,0.10)') if liquid_glass else (('#2a151b' if dark else '#fff0f2') if apple_music else ('#1b3a3e' if dark else '#fdf1e6'))
-    secondary_bg=('rgba(125,60,152,0.85)' if dark else '#5856d6') if liquid_glass else (('#3a1922' if dark else '#d70022') if apple_music else ('#245e61' if dark else '#276a6d'))
-    secondary_border=('rgba(255,255,255,0.32)' if dark else '#4745c2') if liquid_glass else (('#7d293b' if dark else '#b8001d') if apple_music else ('#2f767a' if dark else '#246266'))
-    destructive_fg=('#ff7b8a' if dark else '#c91d32') if liquid_glass else (('#ff453a' if dark else '#d70015') if apple_music else ('#ffb47d' if dark else '#b54200'))
+    banner_bg=('rgba(10,132,255,0.16)' if dark else 'rgba(0,122,255,0.10)') if liquid_glass else (('#2a151b' if dark else '#fff0f2') if apple_music else ('#1b3a3e' if dark else '#fdf1e6'))
+    secondary_bg=('rgba(10,132,255,0.28)' if dark else 'rgba(0,122,255,0.16)') if liquid_glass else (('#3a1922' if dark else '#d70022') if apple_music else ('#245e61' if dark else '#276a6d'))
+    secondary_border=('rgba(255,255,255,0.34)' if dark else 'rgba(0,122,255,0.45)') if liquid_glass else (('#7d293b' if dark else '#b8001d') if apple_music else ('#2f767a' if dark else '#246266'))
+    secondary_fg=('#ffffff' if dark else '#0056b3') if liquid_glass else '#ffffff'
+    destructive_fg=('#ff6961' if dark else '#d70015') if liquid_glass else (('#ff453a' if dark else '#d70015') if apple_music else ('#ffb47d' if dark else '#b54200'))
     drop_bg=c['card'] if reduced else (('rgba(255,255,255,0.08)' if dark else 'rgba(255,255,255,0.68)') if liquid_glass else (('#1e1518' if dark else '#fff5f7') if apple_music else ('#11292d' if dark else '#fff8f2')))
-    drop_border=('rgba(255,255,255,0.34)' if dark else '#9fa5eb') if liquid_glass else (c['border'] if dark else ('#f5b5c0' if apple_music else '#e6bda0'))
+    drop_border=('rgba(255,255,255,0.34)' if dark else '#8ec2ff') if liquid_glass else (c['border'] if dark else ('#f5b5c0' if apple_music else '#e6bda0'))
     ind_border=('rgba(255,255,255,0.38)' if dark else '#9aa7bf') if liquid_glass else (('#545458' if dark else '#c7c7cc') if apple_music else ('#4e6f72' if dark else '#b4c3c2'))
     ind_hover=('rgba(255,255,255,0.65)' if dark else '#5e6b85') if liquid_glass else (('#8e8e93' if dark else '#8e8e93') if apple_music else ('#789b9d' if dark else '#6d898b'))
     window.setStyleSheet(f'''
         QWidget {{color:{c['text']};font-family:"{family}";font-size:{base}pt;}}
         QWidget#shell,QStackedWidget {{background:transparent;}}
-        QFrame#sidebar {{background:{side_bg};border:0;border-right:1px solid {glass_rim};}}
+        QFrame#sidebar {{{side_css}}}
         QFrame#sidebarFooter {{background:transparent;border:0;}}
         QWidget#workspace {{background:transparent;}}
         QFrame#tableCard {{background:{panel_bg};border:1px solid {glass_rim};border-radius:{card_radius}px;}}
@@ -664,7 +686,7 @@ def apply_theme(window):
         QPushButton:focus {{border:2px solid {c['orange']};}}
         QPushButton#primary {{background:{c['orange']};color:{c['primaryText']};font-weight:600;border:1px solid {c['navBorder'] if liquid_glass else c['orange']};}}
         QPushButton#primary:hover {{background:{c['primaryHover']};}}
-        QPushButton#secondaryAccent {{background:{secondary_bg};color:#ffffff;border:1px solid {secondary_border};}}
+        QPushButton#secondaryAccent {{background:{secondary_bg};color:{secondary_fg};border:1px solid {secondary_border};}}
         QPushButton#destructive {{color:{destructive_fg};}}
         QPushButton:disabled,QPushButton#primary:disabled {{background:{'rgba(255,255,255,0.04)' if (liquid_glass and dark and not reduced) else 'rgba(255,255,255,0.35)' if (liquid_glass and not reduced) else c['bg']};color:{c['muted']};border:1px solid {glass_rim};}}
         QPushButton#nav,QPushButton#settingsNav {{background:transparent;border:1px solid transparent;border-radius:{nav_radius}px;text-align:left;padding:7px 11px;}}
@@ -676,7 +698,7 @@ def apply_theme(window):
         QPushButton#crumb[current="true"] {{color:{c['text']};font-weight:600;}}
         QPushButton[themeCard="true"] {{background:{ctrl_bg if liquid_glass else c['bg']};border:1px solid {glass_rim};border-radius:{14 if liquid_glass else 12}px;padding:0;}}
         QPushButton[themeCard="true"]:checked {{border:2px solid {c['orange']};}}
-        QLabel#formatChip {{background:{c['selected'] if not liquid_glass else ('rgba(142,92,255,0.22)' if dark else 'rgba(88,86,214,0.12)')};border:1px solid {glass_rim};border-radius:8px;padding:4px 8px;min-width:48px;font-size:{base-1}pt;font-weight:600;}}
+        QLabel#formatChip {{background:{c['selected'] if not liquid_glass else ('rgba(10,132,255,0.22)' if dark else 'rgba(0,122,255,0.12)')};border:1px solid {glass_rim};border-radius:8px;padding:4px 8px;min-width:48px;font-size:{base-1}pt;font-weight:600;}}
         QFrame#importDrop {{background:{drop_bg};border:1px dashed {drop_border};border-radius:{card_radius}px;}}
         QTableView,QTableWidget {{background:{table_bg};alternate-background-color:{c['alternate']};border:1px solid {glass_rim};border-radius:{16 if liquid_glass else 10}px;selection-background-color:{table_sel};selection-color:{selected_fg};outline:0;}}
         QTableView::item,QTableWidget::item {{padding:4px 10px;border-bottom:1px solid {c['rowLine']};}}
@@ -733,9 +755,9 @@ def apply_theme(window):
         if isinstance(value,MotionButton):value.tone=QColor(c['orange'])
         kind=value.property('iconKind')
         if kind:
-            color=c['primaryText'] if value.objectName()=='primary' else '#ffffff' if value.objectName()=='secondaryAccent' or value.objectName()=='nav' and value.isChecked() else c['orange'] if apple_music and value.objectName() in ('nav','settingsNav') and not value.isChecked() else c['text']
+            color=c['primaryText'] if value.objectName()=='primary' else secondary_fg if value.objectName()=='secondaryAccent' else '#ffffff' if value.objectName()=='nav' and value.isChecked() else c['orange'] if apple_music and value.objectName() in ('nav','settingsNav') and not value.isChecked() else c['text']
             value.setIcon(line_icon(kind,color,17))
-    phone_tone=('#b794ff' if (liquid_glass and dark) else '#5856d6' if liquid_glass else '#fa233b' if apple_music else ('#a6d7d5' if dark else '#18565a'))
+    phone_tone=('#64b5ff' if (liquid_glass and dark) else '#007aff' if liquid_glass else '#fa233b' if apple_music else ('#a6d7d5' if dark else '#18565a'))
     window.device_symbol.setPixmap(line_icon('phone',phone_tone,24).pixmap(24,24))
     window.diagnostic_symbol.setPixmap(line_icon('phone',phone_tone,42).pixmap(42,52))
     window.drop_symbol.setPixmap(line_icon('upload',c['orange'],32).pixmap(32,32))

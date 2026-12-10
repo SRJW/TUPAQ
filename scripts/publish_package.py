@@ -16,13 +16,12 @@ def main():
     if subprocess.run(view, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         with tempfile.TemporaryDirectory() as directory:
             notes = Path(directory)/'notes.md'
-            notes.write_text('''TUPAQ 0.3.0-preview.46: nuevo tema **Liquid Glass** y mejoras en **Archivos de apps** (casillas de selección + filtros M4A AAC / ALAC).
+            notes.write_text('''TUPAQ 0.3.0-preview.47: **Liquid Glass nativo** (macOS 26/27 `NSGlassEffectView` y Windows 11 DWM Acrylic) con diseño estilo macOS 27.
 
-- **Nuevo estilo visual «Liquid Glass» (Claro, Oscuro y Sistema):** disponible en *Preferencias → Apariencia → Estilo visual* junto a **TUPAQ** y **Apple Music**. Incorpora superficies traslúcidas con bordes especulares luminosos, fondo atmosférico que reacciona y difumina sutilmente la carátula de la canción seleccionada, controles en píldora y barra inferior flotante tipo cápsula (compatible de forma uniforme en Windows 11 y macOS).
-- **Casillas de selección en *Archivos de apps*:** cada archivo o carpeta muestra ahora su propia casilla junto al nombre, más la casilla **Seleccionar todo** en el pie para marcar o desmarcar todos los elementos visibles antes de exportar, eliminar o enviar a Música.
-- **Filtro e inspección `M4A · AAC` y `M4A · ALAC` en *Archivos de apps*:** lee únicamente las cabeceras MP4 (`ftyp`/`moov`) por USB sin descargar el audio completo para distinguir en la columna **Tipo** entre `Archivo M4A · AAC` y `Archivo M4A · ALAC`, y añade filtros dedicados (`M4A`, `M4A · AAC`, `M4A · ALAC`) en el desplegable de formato.
-- Conserva todas las novedades de `v0.3.0-preview.45` (tema nativo **Apple Music**), `v0.3.0-preview.44` (archivos de hasta 128 GB en *Archivos de apps*) y anteriores.
-- Verificado con 308 pruebas automatizadas y renderizado visual en ambos temas sin dispositivo físico; la prueba con un iPhone real conectado por USB queda pendiente en el equipo del usuario.
+- **Liquid Glass oficial y nativo del sistema operativo:** en **macOS 26 / 27** usa las APIs oficiales de AppKit (`NSGlassEffectView`, `NSWindowStyleMaskFullSizeContentView` y `titlebarAppearsTransparent`), con respaldo en `NSVisualEffectView` para versiones anteriores de macOS y **Desktop Acrylic** real vía `DwmSetWindowAttribute` (`DWMSBT_TRANSIENTWINDOW`) en **Windows 11**, dejando transparentes los paneles Qt (`WA_TranslucentBackground`) para desenfocar en tiempo real el fondo de escritorio y ventanas detrás de TUPAQ.
+- **Arquitectura flotante estilo macOS 27:** barra lateral flotante redondeada (con espacio para los semáforos de macOS dentro de la isla de cristal), cápsula flotante inferior, botones e insignias de cristal especular en paleta azul del sistema (`#0A84FF` / `#007AFF`) y tinte sutil reactivo a la carátula seleccionada.
+- Conserva todas las novedades de `v0.3.0-preview.46` (casillas de selección en *Archivos de apps* + inspección/filtros `M4A · AAC` y `M4A · ALAC`), `v0.3.0-preview.45` (tema nativo **Apple Music**) y anteriores.
+- Verificado con 311 pruebas automatizadas y pruebas unitarias específicas de los puentes nativos AppKit/DWM sin dispositivo físico; la prueba visual con cristal vivo de escritorio y USB físico queda pendiente en tu Mac / PC.
 
 MP3, WAV, M4A (AAC/ALAC) y AIFF nativos para Música (más conversión opcional de FLAC/OGG/Opus/WMA vía `ffmpeg`); cualquier formato dentro de `/Documents` de apps compatibles. Windows necesita el servicio/controlador USB de Apple. Paquetes sin firma ni notarización. No se distribuyen fuentes ni DLL de Apple o 3uTools.
 ''', encoding='utf-8')

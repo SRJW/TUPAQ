@@ -9,26 +9,28 @@ de apps compatibles y consulta diagnósticos reales del dispositivo (incluida la
 salud de la batería). Aplicación de escritorio nativa, con ventana propia, sin
 navegador ni necesidad de instalar Python.
 
-La versión actual (**0.3.0-preview.46**) incorpora el nuevo **estilo visual
-«Liquid Glass»** en *Preferencias → Apariencia* (superficies traslúcidas con
-bordes especulares, fondo atmosférico que difumina la carátula seleccionada,
-controles en píldora y barra inferior tipo cápsula, junto a **TUPAQ** y **Apple
-Music** nativo), además de **casillas de selección por fila y «Seleccionar
-todo» en *Archivos de apps*** e **inspección/filtro de códecs `M4A · AAC` y
-`M4A · ALAC`** sin descargar el archivo completo, manteniendo el límite de
-**128 GB** por archivo en **Archivos de apps** (con verificación instantánea de
-tamaño para vídeos 4K `.mkv`/`.mp4`), el selector de **filtro por formato o tipo
-de archivo** y la agrupación en la columna **Tipo**, la estabilidad mejorada de la
-copia **Música → carpeta del iPhone** con reconexión automática y modo secuencial
-ante cortes USB, la corrección de certificados SSL en macOS para avisos de
-actualización, la copia bidireccional entre **Música** y carpetas de iOS
-visibles en **Archivos**, el resumen de peso total en *Biblioteca* y todas las
-funciones existentes: **Archivos de apps** con buscador, renombrado (`F2`) y
-política de conflictos, telemetría real de **Batería**, conversión opcional de
-FLAC/OGG/Opus/WMA con `ffmpeg`, exportación organizada e incremental sin límite de
-1.000 canciones, detector de duplicados, editor no destructivo de metadatos y
-portada antes de importar, lectura y exportación `.m3u8` de playlists, vista por
-**Álbumes / Artistas** y vista previa de audio.
+La versión actual (**0.3.0-preview.47**) incorpora el **estilo visual nativo
+«Liquid Glass» de macOS 26/27 y Windows 11** en *Preferencias → Apariencia*
+(usando **`NSGlassEffectView`** oficial de Apple en macOS 26+, respaldo en
+`NSVisualEffectView` y **Desktop Acrylic** real vía `DwmSetWindowAttribute` en
+Windows 11, con barra lateral flotante redondeada, cápsula inferior, controles
+de cristal especular, acento `#0A84FF` / `#007AFF` y fondo reactivo a la
+carátula seleccionada, junto a **TUPAQ** y **Apple Music**), además de
+**casillas de selección por fila y «Seleccionar todo» en *Archivos de apps*** e
+**inspección/filtro de códecs `M4A · AAC` y `M4A · ALAC`** sin descargar el
+archivo completo, manteniendo el límite de **128 GB** por archivo en **Archivos
+de apps** (con verificación instantánea de tamaño para vídeos 4K `.mkv`/`.mp4`),
+el selector de **filtro por formato o tipo de archivo** y la agrupación en la
+columna **Tipo**, la estabilidad mejorada de la copia **Música → carpeta del
+iPhone**, la corrección de certificados SSL en macOS, la copia bidireccional
+entre **Música** y carpetas de iOS visibles en **Archivos**, el resumen de peso
+total en *Biblioteca* y todas las funciones existentes: **Archivos de apps** con
+buscador, renombrado (`F2`) y política de conflictos, telemetría real de
+**Batería**, conversión opcional de FLAC/OGG/Opus/WMA con `ffmpeg`, exportación
+organizada e incremental sin límite de 1.000 canciones, detector de duplicados,
+editor no destructivo de metadatos y portada antes de importar, lectura y
+exportación `.m3u8` de playlists, vista por **Álbumes / Artistas** y vista previa
+de audio.
 
 **Windows y macOS usan siempre la fuente nativa de su sistema**; no hay selector
 ni carga manual de fuentes. Los controles y columnas reservan el ancho real del
@@ -44,7 +46,7 @@ que las renderiza. GitHub Actions guarda también capturas por plataforma.
 
 ## Descargar y abrir
 
-[Última versión (v0.3.0-preview.46)](https://github.com/SRJW/TUPAQ/releases/tag/v0.3.0-preview.46) ·
+[Última versión (v0.3.0-preview.47)](https://github.com/SRJW/TUPAQ/releases/tag/v0.3.0-preview.47) ·
 [Todas las versiones](https://github.com/SRJW/TUPAQ/releases) ·
 [Cómo descargar](DESCARGAR.md)
 
@@ -145,9 +147,11 @@ oficial de descarga; nunca descarga ni ejecuta binarios automáticamente.
 ### Preferencias
 - **Apariencia:** Claro / Oscuro / Sistema (con miniatura partida), selector de
   **Estilo visual** (**TUPAQ**, **Apple Music** nativo con acento `#FA233B` o
-  **Liquid Glass** con superficies traslúcidas, fondo atmosférico reactivo a la
-  carátula, controles en píldora y barra inferior flotante), acento naranja
-  opcional de TUPAQ, reducir transparencia y reducir movimiento.
+  **Liquid Glass** nativo estilo macOS 27 mediante `NSGlassEffectView` /
+  `NSVisualEffectView` en macOS y **Desktop Acrylic** vía DWM en Windows 11,
+  con barra lateral flotante, cápsula inferior, controles especulares y fondo
+  reactivo a la carátula), acento naranja opcional de TUPAQ, reducir
+  transparencia y reducir movimiento.
 - **Rutas de biblioteca y exportación:** carpeta inicial, organización al exportar
   (**Todo en la misma carpeta** u **Organizar por Artista / Álbum** como
   `Artista/Álbum/01 - Canción.ext`) y **modo respaldo incremental** (omite lo ya
@@ -196,15 +200,16 @@ conserva la posición válida y se omite el total incoherente.
 
 ## Validación y desarrollo
 
-La revisión **0.3.0-preview.46** cuenta con **308 pruebas automáticas** que
+La revisión **0.3.0-preview.47** cuenta con **311 pruebas automáticas** que
 cubren lectura de catálogo y playlists, conversión real de FLAC → ALAC/AAC con
 `ffmpeg`, exportación organizada e incremental con `.m3u8`, editor no destructivo
 de metadatos y carátula, detección de duplicados, telemetría de batería, aviso de
 actualizaciones, operaciones de **Archivos de apps** (casillas de selección,
 inspección de códecs `M4A · AAC` / `M4A · ALAC`, renombrar, buscar, filtrar
-por formato/tipo, agrupar por tipo y políticas de conflicto), traducciones ES/EN y
-coherencia visual en claro y oscuro (incluyendo los temas **Apple Music** y
-**Liquid Glass**).
+por formato/tipo, agrupar por tipo y políticas de conflicto), traducciones ES/EN,
+puentes nativos de cristal OS (`NSGlassEffectView` en macOS 26/27 y DWM Acrylic
+en Windows 11) y coherencia visual en claro y oscuro (incluyendo los temas
+**Apple Music** y **Liquid Glass**).
 Las pruebas de estrés previas validaron 10.000 canciones en la cola y en un
 iPhone simulado ([informe reproducible](docs/ESTRES.md)).
 

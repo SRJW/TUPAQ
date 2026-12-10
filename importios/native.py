@@ -3002,6 +3002,13 @@ class Window(QMainWindow):
         self.add_paths(paths)
         event.acceptProposedAction()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        if hasattr(self, 'style_choice') and self.style_choice.currentIndex() == 2:
+            if hasattr(self, 'native_glass') and not self.native_glass.active:
+                from .interface import apply_theme
+                apply_theme(self)
+
     def closeEvent(self, event):
         if self.transfer_worker is not None:
             self.status.setText(tr('Espera a que termine la transferencia y su comprobación antes de cerrar.'))
@@ -3022,6 +3029,8 @@ class Window(QMainWindow):
             event.ignore()
             return
         self.stop_audio_preview()
+        if hasattr(self, 'native_glass'):
+            self.native_glass.clear()
         self.motion.set_enabled(False)
         self.closing=True;self.preview_pending=None;self.preview_generation+=1
         self.after_artwork = None
