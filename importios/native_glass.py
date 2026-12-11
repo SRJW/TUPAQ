@@ -348,11 +348,11 @@ class NativeGlassController:
                 mask = rt._uint64(ns_window, rt.sel('styleMask'))
                 self._saved_mac = {'styleMask': mask}
 
-            # Transparent window backing allows Qt sidebar to reveal NSGlassEffectView while Qt keeps content crisp.
-            rt._void_bool(ns_window, rt.sel('setOpaque:'), False)
-            color_cls = rt.cls('NSColor')
-            clear_color = rt._ptr(color_cls, rt.sel('clearColor'))
-            rt._void_ptr(ns_window, rt.sel('setBackgroundColor:'), clear_color)
+            # Keep NSWindow opaque with matching Finder/Apple Music canvas color so Tahoe 26 rounded window corners
+            # and traffic light backdrop remain intact while glass panels float cleanly inside the frame.
+            rt._void_bool(ns_window, rt.sel('setOpaque:'), True)
+            win_bg = rt.nscolor(0.149, 0.149, 0.153, 1.0) if dark else rt.nscolor(1.0, 1.0, 1.0, 1.0)
+            rt._void_ptr(ns_window, rt.sel('setBackgroundColor:'), win_bg)
 
             mask = rt._uint64(ns_window, rt.sel('styleMask'))
             rt._void_uint64(ns_window, rt.sel('setStyleMask:'), mask | _NS_FULL_SIZE_CONTENT_VIEW_MASK)
@@ -371,7 +371,8 @@ class NativeGlassController:
 
             superview = rt._ptr(root_view, rt.sel('superview'))
             host_parent = superview or rt._ptr(ns_window, rt.sel('contentView')) or root_view
-            win_frame = _ns_rect(0, 0, float(self.window.width()), float(self.window.height()))
+            title_h = self._macos_titlebar_height()
+            win_frame = _ns_rect(0, 0, float(self.window.width()), float(self.window.height() + title_h))
 
             if self._glass_container is None:
                 glass_container = _create_glass_container(rt, win_frame, spacing=8.0)
@@ -380,8 +381,8 @@ class NativeGlassController:
                     self._glass_container = glass_container
             target_parent = self._glass_container or host_parent
 
-            sidebar_tint = (0.10, 0.10, 0.12, 0.30) if dark else (0.98, 0.98, 1.0, 0.22)
-            toolbar_tint = (0.16, 0.16, 0.19, 0.26) if dark else (1.0, 1.0, 1.0, 0.28)
+            sidebar_tint = (0.11, 0.11, 0.125, 0.72) if dark else (0.95, 0.95, 0.97, 0.72)
+            toolbar_tint = (0.24, 0.24, 0.255, 0.62) if dark else (0.99, 0.99, 1.0, 0.72)
 
             if not self._panel_views:
                 specs = []
@@ -397,14 +398,14 @@ class NativeGlassController:
                 for widget in getattr(self.window, 'toolbar_glass_widgets', ()):
                     specs.append((
                         widget,
-                        16.0,
+                        17.0,
                         True,  # effectIsInteractive enabled for floating toolbar glass capsules
                         toolbar_tint,
                         _NS_VISUAL_EFFECT_MATERIAL_HEADER_VIEW,
                         _NS_VISUAL_EFFECT_BLENDING_WITHIN_WINDOW,
                     ))
                 for widget, radius, interactive, tint_rgba, mat, blending in specs:
-                    rect = self._qt_widget_ns_rect(widget)
+                    rect = self._qt_widget_ns_rect(widget, title_h=title_h)
                     panel_glass = _create_macos_glass_view(
                         rt,
                         rect,
@@ -439,11 +440,26 @@ class NativeGlassController:
             self.active = False
             return False
 
-    def _qt_widget_ns_rect(self, widget: QWidget) -> _NSRect:
+    def _macos_titlebar_height(self) -> float:
+        try:
+            g = self.window.geometry()
+            fg = self.window.frameGeometry()
+            if g.isValid() and fg.isValid():
+                return float(max(0, min(64, g.top() - fg.top())))
+        except Exception:
+            pass
+        return 0.0
+
+    def _qt_widget_ns_rect(self, widget: QWidget, *, title_h: float | None = None) -> _NSRect:
         pos = widget.mapTo(self.window, QPoint(0, 0))
         wh = float(self.window.height())
         w = float(widget.width())
         h = float(widget.height())
+        if title_h is None:
+            title_h = self._macos_titlebar_height()
+        if widget is getattr(self.window, 'sidebar', None) and title_h > 0:
+            # Extend sidebar glass up behind traffic lights inside NSThemeFrame with symmetric 10px margin.
+            return _ns_rect(float(pos.x()), 10.0, w, wh + title_h - 20.0)
         ns_y = wh - float(pos.y()) - h
         return _ns_rect(float(pos.x()), ns_y, w, h)
 
@@ -451,13 +467,14 @@ class NativeGlassController:
         if not self.active or self._rt is None:
             return
         rt = self._rt
+        title_h = self._macos_titlebar_height()
         if self._glass_container:
-            rt._void_rect(self._glass_container, rt.sel('setFrame:'), _ns_rect(0, 0, float(self.window.width()), float(self.window.height())))
+            rt._void_rect(self._glass_container, rt.sel('setFrame:'), _ns_rect(0, 0, float(self.window.width()), float(self.window.height() + title_h)))
         for widget, glass_view, _ in self._panel_views:
             if glass_view:
                 rt._void_bool(glass_view, rt.sel('setHidden:'), not widget.isVisible())
                 if widget.isVisible():
-                    rt._void_rect(glass_view, rt.sel('setFrame:'), self._qt_widget_ns_rect(widget))
+                    rt._void_rect(glass_view, rt.sel('setFrame:'), self._qt_widget_ns_rect(widget, title_h=title_h))
 
     def clear(self) -> None:
         """Detach native glass views cleanly."""
@@ -502,6 +519,7 @@ class NativeGlassController:
                     ns_window = rt._ptr(root_view, rt.sel('window')) if root_view else None
                     if ns_window:
                         rt._void_bool(ns_window, rt.sel('setOpaque:'), True)
+                        rt._void_ptr(ns_window, rt.sel('setBackgroundColor:'), None)
                         rt._void_uint64(ns_window, rt.sel('setStyleMask:'), self._saved_mac['styleMask'])
                         rt._void_bool(ns_window, rt.sel('setTitlebarAppearsTransparent:'), False)
                         rt._void_int64(ns_window, rt.sel('setTitleVisibility:'), _NS_WINDOW_TITLE_VISIBLE)

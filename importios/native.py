@@ -581,8 +581,9 @@ class Window(QMainWindow):
         if number not in (0,1,2,3,4):return
         self.nav_buttons[number].setChecked(True)
         from .visuals import line_icon
-        colors=getattr(self,'colors',{'text':'#f5f5f7'})
-        for nav in self.nav_buttons:nav.setIcon(line_icon(nav.property('iconKind'),'#ffffff' if nav.isChecked() else colors['text'],16))
+        colors=getattr(self,'colors',{'accent':'#0a84ff'})
+        accent=colors.get('accent','#0a84ff')
+        for nav in self.nav_buttons:nav.setIcon(line_icon(nav.property('iconKind'),accent,16))
         self.motion.navigate(self.pages,number)
         self.update_buttons()
         self.update_context_status()

@@ -198,16 +198,18 @@ class NativeGlassTests(unittest.TestCase):
             self.assertIn(('void_double', 1001, 'setSpacing:', 8.0), rt.calls)
             self.assertIn(('void_bool', 1002, 'setEffectIsInteractive:', False), rt.calls)
             self.assertIn(('void_bool', 1003, 'setEffectIsInteractive:', True), rt.calls)
-            self.assertIn(('void_bool', 200, 'setOpaque:', False), rt.calls)
+            self.assertIn(('void_bool', 200, 'setOpaque:', True), rt.calls)
             self.assertIn(('void_bool', 200, 'setTitlebarAppearsTransparent:', True), rt.calls)
             self.assertIn(('ptr_ptr', 11, 'appearanceNamed:', 'NSString(NSAppearanceNameDarkAqua)'), rt.calls)
-            self.assertIn(('void_ptr', 1002, 'setTintColor:', (600, 0.1, 0.1, 0.12, 0.3)), rt.calls)
-            self.assertIn(('void_ptr', 1003, 'setTintColor:', (600, 0.16, 0.16, 0.19, 0.26)), rt.calls)
+            self.assertIn(('void_ptr', 200, 'setBackgroundColor:', (600, 0.149, 0.149, 0.153, 1.0)), rt.calls)
+            self.assertIn(('void_ptr', 1002, 'setTintColor:', (600, 0.11, 0.11, 0.125, 0.72)), rt.calls)
+            self.assertIn(('void_ptr', 1003, 'setTintColor:', (600, 0.24, 0.24, 0.255, 0.62)), rt.calls)
 
-            # Switching to light mode updates tintColor in place without recreating panels
+            # Switching to light mode updates tintColor and window backing in place without recreating panels
             self.assertTrue(ctrl.apply(dark=False, reduced=False, appearance_mode=1))
             self.assertEqual(len([c for c in rt.calls if c[0] == 'ptr_rect']), 3)
-            self.assertIn(('void_ptr', 1002, 'setTintColor:', (600, 0.98, 0.98, 1.0, 0.22)), rt.calls)
+            self.assertIn(('void_ptr', 200, 'setBackgroundColor:', (600, 1.0, 1.0, 1.0, 1.0)), rt.calls)
+            self.assertIn(('void_ptr', 1002, 'setTintColor:', (600, 0.95, 0.95, 0.97, 0.72)), rt.calls)
 
             ctrl.clear()
             self.assertFalse(ctrl.active)

@@ -67,17 +67,19 @@ def page(title, description=None):
 
 def _paint_theme_preview(painter, dark, style='tahoe'):
     painter.setPen(QPen(QColor(255, 255, 255, 28) if dark else QColor(0, 0, 0, 26), 0.8))
-    painter.setBrush(QColor('#1e1e20' if dark else '#ffffff'))
+    painter.setBrush(QColor('#262627' if dark else '#ffffff'))
     painter.drawRoundedRect(1, 1, 104, 56, 7, 7)
-    # Floating Tahoe sidebar without white outline
+    # Floating Tahoe Finder/Apple Music sidebar
     painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(QColor('#2c2c30' if dark else '#f0f1f4'))
+    painter.setBrush(QColor('#1e1e20' if dark else '#f2f2f6'))
     painter.drawRoundedRect(4, 4, 24, 50, 5, 5)
-    # Active nav selection in Apple System Blue
-    painter.setBrush(QColor('#0a84ff' if dark else '#007aff'))
+    # Active translucent nav pill + accent bar
+    painter.setBrush(QColor('#454546' if dark else '#e2e2e7'))
     painter.drawRoundedRect(6, 17, 20, 7, 3, 3)
-    # Floating toolbar & primary capsule
-    painter.setBrush(QColor('#2f2f34' if dark else '#f4f5f7'))
+    painter.setBrush(QColor('#0a84ff' if dark else '#007aff'))
+    painter.drawRoundedRect(7.5, 19, 3, 3, 1.5, 1.5)
+    # Floating Finder toolbar glass & primary capsule
+    painter.setBrush(QColor('#3e3e40' if dark else '#f0f1f4'))
     painter.drawRoundedRect(32, 7, 46, 10, 5, 5)
     painter.setBrush(QColor('#0a84ff' if dark else '#007aff'))
     painter.drawRoundedRect(81, 7, 19, 10, 5, 5)
@@ -113,8 +115,6 @@ def theme_thumbnail(mode, style='tahoe'):
 
 
 def build(window):
-    if sys.platform == 'darwin':
-        window.setWindowFlag(Qt.WindowType.NoTitleBarBackgroundHint, True)
     window.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
     from .native_glass import NativeGlassController
     window.native_glass = NativeGlassController(window)
@@ -566,7 +566,16 @@ def build(window):
     # ---- Importar ----
     import_page, import_layout, import_header, _ = page('Importar', 'Añade música a la biblioteca de tu iPhone.')
     history_button = button('Historial', 'history', window.open_history)
-    import_header.addWidget(history_button)
+    history_button.setObjectName('toolbarItem')
+    history_button.setMinimumHeight(28)
+    window.import_toolbar_glass = QFrame()
+    window.import_toolbar_glass.setObjectName('toolbarGlassGroup')
+    import_glass_layout = QHBoxLayout(window.import_toolbar_glass)
+    import_glass_layout.setContentsMargins(4, 2, 4, 2)
+    import_glass_layout.setSpacing(2)
+    import_glass_layout.addWidget(history_button)
+    window.toolbar_glass_widgets.append(window.import_toolbar_glass)
+    import_header.addWidget(window.import_toolbar_glass)
     top = QHBoxLayout()
     top.setSpacing(14)
     drop, drop_layout = panel()
@@ -685,10 +694,20 @@ def build(window):
     # ---- Diagnóstico ----
     diagnostics, diagnostics_layout, diagnostic_header, _ = page('Diagnóstico')
     window.diagnostic_refresh = button('Actualizar', 'refresh', window.refresh_device_details)
-    diagnostic_header.addWidget(window.diagnostic_refresh)
+    window.diagnostic_refresh.setObjectName('toolbarItem')
+    window.diagnostic_refresh.setMinimumHeight(28)
     window.diagnostic_run = button('Comprobar lectura de audios', 'pulse', window.run_diagnostics)
-    window.diagnostic_run.setObjectName('secondaryAccent')
-    diagnostic_header.addWidget(window.diagnostic_run)
+    window.diagnostic_run.setObjectName('toolbarItem')
+    window.diagnostic_run.setMinimumHeight(28)
+    window.diag_toolbar_glass = QFrame()
+    window.diag_toolbar_glass.setObjectName('toolbarGlassGroup')
+    diag_glass_layout = QHBoxLayout(window.diag_toolbar_glass)
+    diag_glass_layout.setContentsMargins(4, 2, 4, 2)
+    diag_glass_layout.setSpacing(2)
+    diag_glass_layout.addWidget(window.diagnostic_refresh)
+    diag_glass_layout.addWidget(window.diagnostic_run)
+    window.toolbar_glass_widgets.append(window.diag_toolbar_glass)
+    diagnostic_header.addWidget(window.diag_toolbar_glass)
     diag_meta = QHBoxLayout()
     diag_meta.setSpacing(10)
     window.diagnostic_symbol = QLabel(diagnostics)
@@ -839,12 +858,22 @@ def build(window):
     # ---- Archivos de apps ----
     apps_page, apps_layout, apps_header, _ = page('Archivos de apps', 'Agrega, exporta o elimina archivos dentro de la carpeta Documentos de apps compatibles.')
     window.app_send_music = button('Enviar a Música', 'music', window.send_app_entries_to_music)
-    window.app_send_music.setObjectName('secondaryAccent')
+    window.app_send_music.setObjectName('toolbarItem')
+    window.app_send_music.setMinimumHeight(28)
     window.app_send_music.setToolTip(tr('Cargar los audios o carpetas seleccionados en la cola de Importar para enviarlos a Música.'))
-    apps_header.addWidget(window.app_send_music)
     window.apps_refresh = button('Actualizar', 'refresh', window.load_apps)
+    window.apps_refresh.setObjectName('toolbarItem')
+    window.apps_refresh.setMinimumHeight(28)
     window.apps_refresh.setToolTip(tr('Leer las apps compatibles instaladas en el iPhone'))
-    apps_header.addWidget(window.apps_refresh)
+    window.apps_toolbar_glass = QFrame()
+    window.apps_toolbar_glass.setObjectName('toolbarGlassGroup')
+    apps_glass_layout = QHBoxLayout(window.apps_toolbar_glass)
+    apps_glass_layout.setContentsMargins(4, 2, 4, 2)
+    apps_glass_layout.setSpacing(2)
+    apps_glass_layout.addWidget(window.app_send_music)
+    apps_glass_layout.addWidget(window.apps_refresh)
+    window.toolbar_glass_widgets.append(window.apps_toolbar_glass)
+    apps_header.addWidget(window.apps_toolbar_glass)
 
     apps_bar, apps_bar_layout = panel()
     apps_bar_layout.setContentsMargins(14, 12, 14, 12)
@@ -1176,16 +1205,16 @@ def apply_theme(window):
 
     c = (
         {
-            'bg': '#1e1e20',
-            'side': '#262629',
-            'card': '#262629',
+            'bg': '#262627',
+            'side': '#1e1e20',
+            'card': 'rgba(255,255,255,0.045)',
             'text': '#f5f5f7',
             'muted': '#98989d',
-            'border': 'rgba(255,255,255,0.08)',
-            'rowLine': 'rgba(255,255,255,0.05)',
+            'border': 'rgba(255,255,255,0.09)',
+            'rowLine': 'rgba(255,255,255,0.055)',
             'button': 'rgba(255,255,255,0.08)',
-            'hover': 'rgba(255,255,255,0.12)',
-            'pressed': 'rgba(255,255,255,0.16)',
+            'hover': 'rgba(255,255,255,0.13)',
+            'pressed': 'rgba(255,255,255,0.18)',
             'selected': '#0a84ff',
             'selectedText': '#ffffff',
             'alternate': 'rgba(255,255,255,0.024)',
@@ -1194,21 +1223,21 @@ def apply_theme(window):
             'orange': '#0a84ff',
             'primaryText': '#ffffff',
             'primaryHover': '#006be0',
-            'nav': '#0a84ff',
-            'settingsActive': 'rgba(10,132,255,0.22)',
+            'nav': 'rgba(255,255,255,0.14)',
+            'settingsActive': 'rgba(255,255,255,0.13)',
             'battery': '#30d158',
-            'surfaceGlass': 'rgba(46,46,50,0.72)' if not reduced else '#2c2c30',
-            'well': 'rgba(120,120,128,0.22)' if not reduced else '#2c2c30',
-            'segActive': '#3a3a3d',
-            'popup': '#2a2a2e',
+            'surfaceGlass': 'rgba(68,68,72,0.82)' if not reduced else '#333336',
+            'well': 'rgba(255,255,255,0.075)' if not reduced else '#303034',
+            'segActive': 'rgba(255,255,255,0.16)',
+            'popup': '#2c2c2e',
             'destructive': '#ff453a',
             'bannerBg': 'rgba(10,132,255,0.14)',
         }
         if dark
         else {
             'bg': '#ffffff',
-            'side': '#f3f3f6',
-            'card': '#f7f7f9',
+            'side': '#f2f2f6',
+            'card': '#f6f6f9',
             'text': '#1d1d1f',
             'muted': '#6e6e73',
             'border': 'rgba(0,0,0,0.075)',
@@ -1224,11 +1253,11 @@ def apply_theme(window):
             'orange': '#007aff',
             'primaryText': '#ffffff',
             'primaryHover': '#0063d1',
-            'nav': '#007aff',
-            'settingsActive': 'rgba(0,122,255,0.13)',
+            'nav': 'rgba(0,0,0,0.075)',
+            'settingsActive': 'rgba(0,0,0,0.07)',
             'battery': '#28cd41',
             'surfaceGlass': 'rgba(255,255,255,0.78)' if not reduced else '#f2f2f5',
-            'well': 'rgba(120,120,128,0.11)' if not reduced else '#efeff3',
+            'well': 'rgba(120,120,128,0.10)' if not reduced else '#efeff3',
             'segActive': '#ffffff',
             'popup': '#ffffff',
             'destructive': '#ff3b30',
@@ -1258,7 +1287,6 @@ def apply_theme(window):
 
     if hasattr(window, 'top_layout') and hasattr(window, 'sidebar_layout'):
         window.top_layout.setContentsMargins(10, 10, 0, 10)
-        window.sidebar_layout.setContentsMargins(12, 46 if sys.platform == 'darwin' else 18, 12, 14)
 
     native_active = False
     if hasattr(window, 'native_glass'):
@@ -1274,20 +1302,22 @@ def apply_theme(window):
     base = app.font().pointSizeF()
 
     side_bg = 'transparent'
+    side_border = f"1px solid {'rgba(255,255,255,0.10)' if dark else 'rgba(0,0,0,0.06)'}" if (native_active and not reduced) else '0'
     if native_active and not reduced:
-        toolbar_glass_bg = 'rgba(255,255,255,0.065)' if dark else 'rgba(255,255,255,0.44)'
-        toolbar_glass_border = '1px solid rgba(255,255,255,0.14)' if dark else '1px solid rgba(0,0,0,0.08)'
+        toolbar_glass_bg = 'rgba(255,255,255,0.085)' if dark else 'rgba(255,255,255,0.52)'
+        toolbar_glass_border = '1px solid rgba(255,255,255,0.16)' if dark else '1px solid rgba(0,0,0,0.08)'
     else:
         toolbar_glass_bg = c['surfaceGlass']
-        toolbar_glass_border = f"1px solid {'rgba(255,255,255,0.10)' if dark else 'rgba(0,0,0,0.08)'}"
+        toolbar_glass_border = f"1px solid {'rgba(255,255,255,0.13)' if dark else 'rgba(0,0,0,0.08)'}"
 
     glass_rim = 'rgba(255,255,255,0.10)' if dark else 'rgba(0,0,0,0.075)'
-    primary_rim = 'rgba(255,255,255,0.20)' if dark else 'rgba(0,0,0,0.08)'
+    primary_rim = 'rgba(255,255,255,0.22)' if dark else 'rgba(0,0,0,0.08)'
     thumb_rim = 'rgba(255,255,255,0.12)' if dark else 'rgba(0,0,0,0.08)'
     nav_text = '#ebebf0' if dark else '#1d1d1f'
-    nav_hover = 'rgba(255,255,255,0.09)' if dark else 'rgba(0,0,0,0.055)'
+    nav_hover = 'rgba(255,255,255,0.08)' if dark else 'rgba(0,0,0,0.05)'
+    nav_active_rim = 'rgba(255,255,255,0.09)' if dark else 'rgba(0,0,0,0.045)'
     row_hover = 'rgba(255,255,255,0.055)' if dark else 'rgba(0,0,0,0.032)'
-    card_bg = 'rgba(255,255,255,0.035)' if dark else '#f7f7fa'
+    card_bg = c['card']
     check = (Path(__file__).with_name('assets') / 'check-light.svg').as_posix()
     minus = (Path(__file__).with_name('assets') / 'minus-light.svg').as_posix()
     chevron = (Path(__file__).with_name('assets') / ('chevron-dark.svg' if dark else 'chevron-light.svg')).as_posix()
@@ -1300,13 +1330,13 @@ def apply_theme(window):
     window.setStyleSheet(f'''
         QWidget {{color:{c['text']};font-family:"{family}";font-size:{base}pt;}}
         QWidget#shell,QStackedWidget {{background:transparent;}}
-        QFrame#sidebar {{background:{side_bg};border:0;border-radius:16px;}}
+        QFrame#sidebar {{background:{side_bg};border:{side_border};border-radius:16px;}}
         QFrame#sidebarFooter {{background:transparent;border:0;}}
         QWidget#workspace {{background:transparent;}}
         QFrame#libraryCard {{background:transparent;border:0;}}
         QFrame#tableCard {{background:{card_bg};border:1px solid {c['border']};border-radius:12px;}}
         QFrame#devicePill {{background:{c['well']};border:1px solid {glass_rim};border-radius:14px;}}
-        QFrame#toolbarGlassGroup {{background:{toolbar_glass_bg};border:{toolbar_glass_border};border-radius:16px;}}
+        QFrame#toolbarGlassGroup {{background:{toolbar_glass_bg};border:{toolbar_glass_border};border-radius:17px;min-height:32px;}}
         QFrame#settingsMenu {{background:transparent;border:0;}}
         QFrame#pathBar {{background:{c['well']};border:1px solid {c['border']};border-radius:10px;}}
         QFrame#updateBanner {{background:{banner_bg};border:1px solid {c['accent']};border-radius:10px;margin:12px 22px 0 22px;}}
@@ -1344,7 +1374,7 @@ def apply_theme(window):
         QPushButton#secondaryAccent {{background:{c['button']};color:{c['accent']};font-weight:600;border:1px solid {glass_rim};border-radius:9px;}}
         QPushButton#secondaryAccent:hover {{background:{c['hover']};}}
         QPushButton#destructive {{color:{c['destructive']};}}
-        QPushButton#toolbarItem {{background:transparent;border:0;border-radius:13px;padding:4px 11px;font-weight:500;}}
+        QPushButton#toolbarItem {{background:transparent;border:0;border-radius:14px;padding:4px 12px;font-weight:500;}}
         QPushButton#toolbarItem:hover {{background:{c['hover']};}}
         QPushButton#toolbarItem:pressed {{background:{c['pressed']};}}
         QPushButton#toolbarItem:checked {{background:{c['accent']};color:#ffffff;font-weight:600;}}
@@ -1353,8 +1383,8 @@ def apply_theme(window):
         QPushButton#toolbarIcon:pressed {{background:{c['pressed']};}}
         QPushButton:disabled,QPushButton#primary:disabled,QPushButton#secondaryAccent:disabled {{background:{c['well']};color:{c['muted']};border:0;}}
         QPushButton#nav,QPushButton#settingsNav {{background:transparent;border:0;border-radius:9px;color:{nav_text};text-align:left;padding:6px 10px;}}
-        QPushButton#nav:checked {{background:{c['nav']};color:#ffffff;font-weight:600;}}
-        QPushButton#settingsNav:checked {{background:{c['settingsActive']};color:{c['accent'] if not dark else '#ffffff'};font-weight:600;}}
+        QPushButton#nav:checked {{background:{c['nav']};border:1px solid {nav_active_rim};color:{c['text']};font-weight:600;}}
+        QPushButton#settingsNav:checked {{background:{c['settingsActive']};border:1px solid {nav_active_rim};color:{c['text']};font-weight:600;}}
         QPushButton#nav:hover,QPushButton#settingsNav:hover {{background:{nav_hover};}}
         QPushButton#crumb {{background:transparent;border:0;border-radius:6px;padding:3px 7px;color:{c['muted']};font-weight:500;}}
         QPushButton#crumb:hover {{background:{c['hover']};color:{c['text']};}}
@@ -1424,14 +1454,14 @@ def apply_theme(window):
             color = (
                 c['primaryText']
                 if value.objectName() == 'primary'
+                else c['muted']
+                if not value.isEnabled() and value.objectName() == 'toolbarItem'
                 else c['accent']
-                if value.objectName() == 'secondaryAccent'
+                if value.objectName() in ('secondaryAccent', 'nav')
                 else '#ffffff'
-                if value.isChecked() and value.objectName() in ('nav', 'toolbarItem')
+                if value.isChecked() and value.objectName() == 'toolbarItem'
                 else c['accent']
-                if value.objectName() == 'settingsNav' and value.isChecked() and not dark
-                else '#ffffff'
-                if value.objectName() == 'settingsNav' and value.isChecked() and dark
+                if value.objectName() == 'settingsNav' and value.isChecked()
                 else c['destructive']
                 if value.objectName() == 'destructive'
                 else c['text']
@@ -1487,6 +1517,12 @@ def sync_glass_surfaces(window):
     scene = getattr(window, 'scene', None)
     if scene is None:
         return
+    if hasattr(window, 'sidebar_layout'):
+        title_h = 0
+        if sys.platform == 'darwin' and window.geometry().isValid() and window.frameGeometry().isValid():
+            title_h = max(0, min(64, window.geometry().top() - window.frameGeometry().top()))
+        top_pad = max(14, 44 - title_h) if sys.platform == 'darwin' else 18
+        window.sidebar_layout.setContentsMargins(12, top_pad, 12, 14)
     if hasattr(window, 'sidebar'):
         scene.set_sidebar_rect(window.sidebar.geometry())
     from PySide6.QtCore import QPoint, QRect
@@ -1494,7 +1530,7 @@ def sync_glass_surfaces(window):
     for widget in getattr(window, 'toolbar_glass_widgets', ()):
         if widget.isVisible() and widget.width() > 4 and widget.height() > 4:
             pos = widget.mapTo(scene, QPoint(0, 0))
-            glass_rects.append((QRect(pos.x(), pos.y(), widget.width(), widget.height()), 16.0))
+            glass_rects.append((QRect(pos.x(), pos.y(), widget.width(), widget.height()), 17.0))
     scene.set_glass_rects(glass_rects)
     header_bottom = 60
     if hasattr(window, 'pages') and window.pages.currentWidget() is not None:

@@ -16,12 +16,11 @@ def main():
     if subprocess.run(view, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         with tempfile.TemporaryDirectory() as directory:
             notes = Path(directory)/'notes.md'
-            notes.write_text('''TUPAQ 0.3.0-preview.49: **Segunda iteración visual macOS Tahoe 26** — integración real de barra de título, Liquid Glass oficial en zonas funcionales, profundidad de 5 capas y controles refinados.
+            notes.write_text('''TUPAQ 0.3.0-preview.50: **Adaptación fiel a Finder y Apple Music en macOS Tahoe 26** (y Windows 11 Mica/Acrylic coherente).
 
-- **Barra lateral a altura completa integrada bajo los semáforos:** `Qt::NoTitleBarBackgroundHint` desde la creación de la ventana, barra de estado movida al panel de contenido derecho y `NSGlassEffectView` con `tintColor` adaptativo Claro/Oscuro (sin velos plateados ni selectores privados inestables).
-- **Cristal real en la barra de herramientas flotante:** `Atmosphere` ahora recorta de forma transparente tanto la barra lateral como las cápsulas de herramientas (`toolbar_glass` y `toolbar_utility_glass`) para que el `NSGlassEffectView` nativo (macOS) y **Mica** (Windows 11) se vean realmente detrás de la barra superior.
-- **Composición en 5 niveles de profundidad y controles Tahoe:** banda superior diferenciada de la superficie de contenido, píldoras `#searchField` / `#segmentBar` / `QComboBox` con radios y bordes refinados, etiquetas de formato más sutiles y vista vacía limpia sin recuadro artificial.
-- Conserva intactas todas las funciones, columnas y la distribución general, verificado con **310 pruebas automatizadas** (1 omitida dependiente de entorno).
+- **Marco nativo intacto y semáforos integrados en la sidebar:** se elimina `NoTitleBarBackgroundHint` y el borrado del respaldo de `NSWindow` (`setOpaque: True` con fondo `#262627` / `#FFFFFF`), conservando las esquinas redondeadas nativas de Tahoe 26 y extendiendo la vista `NSGlassEffectView` de la sidebar detrás de los semáforos con `tintColor` oscuro/claro equilibrado (sin velos plateados ni nubes detrás del texto).
+- **Estilo exacto de Finder y Apple Music:** lienzo continuo `#262627` (oscuro) / `#FFFFFF` (claro) sin recuadro artificial en el contenido, cápsula activa translúcida `#454546` (`rgba(255,255,255,0.14)`) con iconos en azul del sistema (`#0A84FF` / `#007AFF`) y grupos flotantes de barra superior con cristal especular en todas las páginas.
+- Verificado con **310 pruebas automatizadas** (1 omitida dependiente de entorno) y comparación directa frente a capturas reales de Finder y Apple Music en macOS Tahoe 26.
 
 MP3, WAV, M4A (AAC/ALAC) y AIFF nativos para Música (más conversión opcional de FLAC/OGG/Opus/WMA vía `ffmpeg`); cualquier formato dentro de `/Documents` de apps compatibles. Windows necesita el servicio/controlador USB de Apple. Paquetes sin firma ni notarización. No se distribuyen fuentes ni DLL de Apple o 3uTools.
 ''', encoding='utf-8')

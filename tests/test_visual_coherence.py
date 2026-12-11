@@ -149,7 +149,7 @@ class VisualCoherenceTests(unittest.TestCase):
         w.theme_choice.setCurrentIndex(2)  # Oscuro
         APP.processEvents()
         self.assertEqual(w.colors['orange'], '#0a84ff')
-        self.assertEqual(w.colors['bg'], '#1e1e20')
+        self.assertEqual(w.colors['bg'], '#262627')
         self.assertTrue(w.scene.dark)
         self.assertEqual(w.toolbar_glass.objectName(), 'toolbarGlassGroup')
         self.assertIn(w.toolbar_glass, w.toolbar_glass_widgets)
