@@ -9,7 +9,7 @@ de apps compatibles y consulta diagnósticos reales del dispositivo (incluida la
 salud de la batería). Aplicación de escritorio nativa, con ventana propia, sin
 navegador ni necesidad de instalar Python.
 
-La versión actual (**0.3.0-preview.51**) introduce un **rediseño visual completo
+La versión actual (**0.3.0-preview.52**) introduce un **rediseño visual completo
 basado en macOS Tahoe 26 y Liquid Glass nativo** tanto en macOS como en Windows 11:
 en **macOS 26+** aplica **`NSGlassEffectContainerView` + `NSGlassEffectView`**
 únicamente en la barra lateral y la cápsula flotante de herramientas
@@ -49,7 +49,7 @@ que las renderiza. GitHub Actions guarda también capturas por plataforma.
 
 ## Descargar y abrir
 
-[Última versión (v0.3.0-preview.51)](https://github.com/SRJW/TUPAQ/releases/tag/v0.3.0-preview.51) ·
+[Última versión (v0.3.0-preview.52)](https://github.com/SRJW/TUPAQ/releases/tag/v0.3.0-preview.52) ·
 [Todas las versiones](https://github.com/SRJW/TUPAQ/releases) ·
 [Cómo descargar](DESCARGAR.md)
 
@@ -203,16 +203,18 @@ conserva la posición válida y se omite el total incoherente.
 
 ## Validación y desarrollo
 
-La revisión **0.3.0-preview.51** cuenta con **310 pruebas automáticas** que
+La revisión **0.3.0-preview.52** cuenta con **312 pruebas automáticas** que
 cubren lectura de catálogo y playlists, conversión real de FLAC → ALAC/AAC con
 `ffmpeg`, exportación organizada e incremental con `.m3u8`, editor no destructivo
 de metadatos y carátula, detección de duplicados, telemetría de batería, aviso de
 actualizaciones, operaciones de **Archivos de apps** (casillas de selección,
-inspección de códecs `M4A · AAC` / `M4A · ALAC`, renombrar, buscar, filtrar
-por formato/tipo, agrupar por tipo y políticas de conflicto), traducciones ES/EN,
-puentes nativos de cristal OS (`NSGlassEffectContainerView` + `NSGlassEffectView`
-en macOS 26+ y **Mica + Desktop Acrylic** en Windows 11) y coherencia visual del
-sistema de diseño unificado Tahoe 26 en Claro y Oscuro.
+miniaturas de imágenes y carátulas de audio, inspección de códecs `M4A · AAC` /
+`M4A · ALAC`, renombrar, buscar, filtrar por formato/tipo, agrupar por tipo y
+políticas de conflicto), traducciones ES/EN, tipografía del sistema (con detección
+local opcional de `SF Pro` en Windows si el usuario la instaló), puentes nativos
+de cristal OS (`NSGlassEffectContainerView` + `NSGlassEffectView` en macOS 26+ y
+**Mica + Desktop Acrylic** en Windows 11) y coherencia visual del sistema de
+diseño unificado Tahoe 26 en Claro y Oscuro.
 Las pruebas de estrés previas validaron 10.000 canciones en la cola y en un
 iPhone simulado ([informe reproducible](docs/ESTRES.md)).
 

@@ -22,6 +22,7 @@ from importios.app_files import (
     delete_entries,
     documents_path,
     export_entries,
+    inspect_app_thumbnail,
     list_folder,
     list_sharing_apps,
     normalize_relative,
@@ -670,6 +671,54 @@ class AppFilesUITests(unittest.TestCase):
             event.ignore.assert_called_once()
         finally:
             w.app_worker = None
+
+    def test_app_thumbnails_decode_images_and_audio_covers_and_update_table(self):
+        from PySide6.QtCore import QByteArray, QBuffer, QIODevice
+        from PySide6.QtGui import QColor, QImage
+
+        img = QImage(96, 96, QImage.Format.Format_RGBA8888)
+        img.fill(QColor('#2d8cff'))
+        buf = QByteArray()
+        dev = QBuffer(buf)
+        dev.open(QIODevice.OpenModeFlag.WriteOnly)
+        img.save(dev, 'PNG')
+        png_bytes = bytes(buf)
+
+        covered_m4a = (Path(__file__).resolve().parent / 'fixtures' / 'covered-aac.m4a').read_bytes()
+        mem = MemoryAfc()
+        mem.add_file('/Documents/Portada.png', png_bytes)
+        mem.add_file('/Documents/Canción.m4a', covered_m4a)
+        mem.add_file('/Documents/Documento.pdf', b'%PDF-1.4')
+        afc = mem.as_afc()
+
+        async def run():
+            t_png = await inspect_app_thumbnail(afc, 'Portada.png', len(png_bytes))
+            t_m4a = await inspect_app_thumbnail(afc, 'Canción.m4a', len(covered_m4a))
+            t_pdf = await inspect_app_thumbnail(afc, 'Documento.pdf', 8)
+            return t_png, t_m4a, t_pdf
+
+        t_png, t_m4a, t_pdf = asyncio.run(run())
+        self.assertTrue(t_png.startswith(b'\x89PNG'))
+        self.assertTrue(t_m4a.startswith(b'\x89PNG'))
+        self.assertEqual(t_pdf, b'')
+
+        w = self.window
+        w.app_current_bundle = 'org.videolan.vlc-ios'
+        w.app_current_path = ''
+        w.app_entries = [
+            {'name': 'Canción.m4a', 'relative': 'Canción.m4a', 'kind': 'file', 'size': len(covered_m4a)},
+            {'name': 'Portada.png', 'relative': 'Portada.png', 'kind': 'file', 'size': len(png_bytes)},
+            {'name': 'Subcarpeta', 'relative': 'Subcarpeta', 'kind': 'dir', 'size': None},
+        ]
+        w.populate_app_table()
+        before_cache_key = w.app_table.item(1, 0).icon().cacheKey()
+        w.app_thumb_batch_ready(w.app_thumb_epoch, 'org.videolan.vlc-ios', {
+            'Canción.m4a': t_m4a,
+            'Portada.png': t_png,
+        })
+        self.assertNotEqual(w.app_table.item(1, 0).icon().cacheKey(), before_cache_key)
+        self.assertFalse(w.app_table.item(0, 0).icon().isNull())
+        self.assertIn(w._app_codec_cache_key('org.videolan.vlc-ios', w.app_entries[1]), w.app_thumb_cache)
 
 
 if __name__ == '__main__':

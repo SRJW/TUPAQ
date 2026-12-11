@@ -19,7 +19,9 @@ def configure(app, path=None, family=None):
     app.typography_font_path = None
     font = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)
     if sys.platform == 'win32':
-        font.setFamilies(['Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', font.family()])
+        installed = set(QFontDatabase.families())
+        local_sf = [name for name in SF_FAMILIES if name in installed]
+        font.setFamilies(local_sf + ['Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', font.family()])
         font.setPointSizeF(max(10.0, font.pointSizeF()))
     elif sys.platform != 'darwin':
         font.setPointSizeF(max(10.0, font.pointSizeF()))
@@ -29,7 +31,7 @@ def configure(app, path=None, family=None):
     font.setKerning(True)
     app.setFont(font)
     actual = QFontInfo(app.font()).family()
-    apple = sys.platform == 'darwin' and (actual in SF_FAMILIES or actual.startswith(('.SF', 'SF Pro', '.AppleSystemUIFont')))
+    apple = sys.platform in ('darwin', 'win32') and (actual in SF_FAMILIES or actual.startswith(('.SF', 'SF Pro', '.AppleSystemUIFont')))
     status = ('San Francisco' if apple else actual) + ' · fuente del sistema'
     app.typography_family = actual
     app.typography_status = status

@@ -51,3 +51,16 @@ class TypographyTests(unittest.TestCase):
             self.assertIn('fuente del sistema',status);self.assertFalse(APP.typography_is_mori)
             self.assertNotEqual(APP.font().family(),'unavailable custom family')
         configure(APP)
+
+    def test_windows_prefers_locally_installed_sf_pro_without_loading_files(self):
+        with patch('importios.typography.sys.platform','win32'), \
+             patch('importios.typography.QFontDatabase.families',return_value=['Segoe UI Variable Text','SF Pro Text']), \
+             patch('importios.typography.QFontDatabase.addApplicationFont') as load, \
+             patch('importios.typography.QFontInfo') as resolved:
+            resolved.return_value.family.return_value='SF Pro Text'
+            status=configure(APP)
+            load.assert_not_called()
+            self.assertEqual(APP.font().families()[0],'SF Pro Text')
+            self.assertTrue(APP.typography_is_apple)
+            self.assertEqual(status,'San Francisco · fuente del sistema')
+        configure(APP)

@@ -344,6 +344,44 @@ class AppCodecWorker(QThread):
             self.loop = self.task = None
 
 
+class AppThumbnailWorker(QThread):
+    batch = Signal(int, str, dict)
+
+    def __init__(self, bundle_id, items, epoch, parent=None):
+        super().__init__(parent)
+        self.bundle_id = bundle_id
+        self.items = list(items)
+        self.epoch = epoch
+        self.loop = self.task = None
+
+    def stop(self):
+        self.requestInterruption()
+        if self.loop is not None and self.task is not None:
+            try:
+                self.loop.call_soon_threadsafe(self.task.cancel)
+            except RuntimeError:
+                pass
+
+    def run(self):
+        async def work():
+            from .app_files import inspect_app_thumbnails
+            self.loop = asyncio.get_running_loop()
+            self.task = asyncio.current_task()
+            await inspect_app_thumbnails(
+                self.bundle_id,
+                self.items,
+                on_batch=lambda mapping: self.batch.emit(self.epoch, self.bundle_id, mapping),
+                is_cancelled=self.isInterruptionRequested,
+            )
+
+        try:
+            asyncio.run(work())
+        except (Exception, asyncio.CancelledError):
+            pass
+        finally:
+            self.loop = self.task = None
+
+
 def csv_value(value):
     text = str(value if value is not None else '')
     return "'"+text if re.match(r'^\s*[=+@-]', text) else text
@@ -366,6 +404,8 @@ class Window(QMainWindow):
         self.app_worker = None
         self.app_codec_worker = None
         self.after_app_codec = None
+        self.app_thumb_worker = None
+        self.after_app_thumb = None
         self.update_worker = None
         self.latest_release = None
         self.playlists = []
@@ -381,6 +421,8 @@ class Window(QMainWindow):
         self.app_checked = set()
         self.app_codec_cache = {}
         self.app_codec_epoch = 0
+        self.app_thumb_cache = {}
+        self.app_thumb_epoch = 0
         self._updating_app_table = False
         self.app_current_bundle = None
         self.app_current_path = ''
@@ -492,7 +534,7 @@ class Window(QMainWindow):
             has_dups = any(t.get('in_phone') for t in self.tracks.values())
             self.remove_duplicates.setVisible(has_dups)
             self.remove_duplicates.setEnabled(not busy and has_dups)
-        phone_busy = busy or self.library_worker is not None or self.device_worker is not None or self.app_worker is not None or self.after_artwork is not None or self.after_app_codec is not None
+        phone_busy = busy or self.library_worker is not None or self.device_worker is not None or self.app_worker is not None or self.after_artwork is not None or self.after_app_codec is not None or self.after_app_thumb is not None
         self.device_button.setEnabled(not phone_busy)
         self.library_button.setEnabled(not phone_busy)
         self.import_phone.setEnabled(not phone_busy and bool(self.tracks))
@@ -593,12 +635,15 @@ class Window(QMainWindow):
         sync_glass_surfaces(self)
         if number != 4 and self.app_codec_worker is not None:
             self.app_codec_worker.stop()
+        if number != 4 and self.app_thumb_worker is not None:
+            self.app_thumb_worker.stop()
         if (number==4 and self.background_enabled and (self.usb_connected or self.connection_token is not None)
                 and self.app_list_token!=self.connection_token
                 and self.app_worker is None and self.transfer_worker is None and self.library_worker is None and self.device_worker is None and self.after_artwork is None):
             self.load_apps()
         elif number == 4:
             self.schedule_app_codecs()
+            self.schedule_app_thumbnails()
 
     def focus_search(self):
         if self.pages.currentIndex() == 4 and hasattr(self, 'app_search'):
@@ -1050,7 +1095,7 @@ class Window(QMainWindow):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.backup_root)))
 
     def poll_device(self):
-        if not self.background_enabled or not self.auto_read.isChecked() or self.worker is not None or self.thumbnail_worker is not None or self.app_worker is not None or self.app_codec_worker is not None or self.after_artwork is not None or self.after_app_codec is not None:
+        if not self.background_enabled or not self.auto_read.isChecked() or self.worker is not None or self.thumbnail_worker is not None or self.app_worker is not None or self.app_codec_worker is not None or self.app_thumb_worker is not None or self.after_artwork is not None or self.after_app_codec is not None or self.after_app_thumb is not None:
             return
         self.check_device(automatic=True)
 
@@ -1629,6 +1674,12 @@ class Window(QMainWindow):
             self.app_codec_worker.stop()
             self.update_buttons()
             return
+        if self.app_thumb_worker is not None:
+            self.after_app_thumb = ('transfer',mode,selected,destination)
+            self.cancel_transfer_button.setText(tr('Cancelar'));self.cancel_transfer_button.setEnabled(True);self.cancel_transfer_button.setVisible(mode in ('import','export','export_app','delete','diagnose'))
+            self.app_thumb_worker.stop()
+            self.update_buttons()
+            return
         try:
             self.backup_root.parent.mkdir(parents=True,exist_ok=True)
         except OSError:
@@ -1673,6 +1724,12 @@ class Window(QMainWindow):
                 return
             if self.after_app_codec and self.after_app_codec[0]=='transfer' and self.after_app_codec[1] in ('import','export','export_app','delete','diagnose'):
                 self.after_app_codec=None;self.cancel_transfer_button.hide();self.status.setText(tr('Operación cancelada antes de iniciar el envío.'));self.update_buttons()
+                return
+            if self.after_app_thumb and self.after_app_thumb[0]=='app_files' and self.after_app_thumb[1] in ('upload','export','stage_music','delete'):
+                self.after_app_thumb=None;self.cancel_transfer_button.hide();self.status.setText(tr('Operación cancelada antes de iniciar el envío.'));self.app_status.setText(tr('Operación cancelada antes de iniciar el envío.'));self.update_buttons()
+                return
+            if self.after_app_thumb and self.after_app_thumb[0]=='transfer' and self.after_app_thumb[1] in ('import','export','export_app','delete','diagnose'):
+                self.after_app_thumb=None;self.cancel_transfer_button.hide();self.status.setText(tr('Operación cancelada antes de iniciar el envío.'));self.update_buttons()
                 return
             if self.after_artwork and self.after_artwork[0]=='app_files' and self.after_artwork[1] in ('upload','export','stage_music','delete'):
                 self.after_artwork=None;self.cancel_transfer_button.hide();self.status.setText(tr('Operación cancelada antes de iniciar el envío.'));self.app_status.setText(tr('Operación cancelada antes de iniciar el envío.'));self.update_buttons()
@@ -1816,12 +1873,18 @@ class Window(QMainWindow):
         self.add_paths(paths)
 
     def check_device(self, automatic=False):
-        if self.device_worker is not None or self.transfer_worker is not None or self.library_worker is not None or self.app_worker is not None or self.after_artwork is not None or self.after_app_codec is not None:
+        if self.device_worker is not None or self.transfer_worker is not None or self.library_worker is not None or self.app_worker is not None or self.after_artwork is not None or self.after_app_codec is not None or self.after_app_thumb is not None:
             return
         if self.app_codec_worker is not None:
             if not automatic:
                 self.after_app_codec = ('device',)
                 self.app_codec_worker.stop()
+                self.update_buttons()
+            return
+        if self.app_thumb_worker is not None:
+            if not automatic:
+                self.after_app_thumb = ('device',)
+                self.app_thumb_worker.stop()
                 self.update_buttons()
             return
         self.device_button.setEnabled(False)
@@ -1876,6 +1939,11 @@ class Window(QMainWindow):
         if self.app_codec_worker is not None:
             self.after_app_codec = ('library',automatic)
             self.app_codec_worker.stop()
+            self.update_buttons()
+            return
+        if self.app_thumb_worker is not None:
+            self.after_app_thumb = ('library',automatic)
+            self.app_thumb_worker.stop()
             self.update_buttons()
             return
         self.library_epoch += 1
@@ -2179,9 +2247,13 @@ class Window(QMainWindow):
 
     def reset_app_files(self):
         self.app_codec_epoch += 1
+        self.app_thumb_epoch += 1
         self.after_app_codec = None
+        self.after_app_thumb = None
         if self.app_codec_worker is not None:
             self.app_codec_worker.stop()
+        if self.app_thumb_worker is not None:
+            self.app_thumb_worker.stop()
         self.app_list = []
         self.app_list_token = None
         self.app_entries = []
@@ -2231,8 +2303,11 @@ class Window(QMainWindow):
     def app_selected(self, index):
         bundle_id = self.app_selector.itemData(index) if index >= 0 else None
         self.app_codec_epoch += 1
+        self.app_thumb_epoch += 1
         if self.app_codec_worker is not None:
             self.app_codec_worker.stop()
+        if self.app_thumb_worker is not None:
+            self.app_thumb_worker.stop()
         self.app_checked.clear()
         if not bundle_id:
             self.app_current_bundle = None
@@ -2451,6 +2526,13 @@ class Window(QMainWindow):
             self.app_codec_worker.stop()
             self.update_buttons()
             return
+        if self.app_thumb_worker is not None:
+            self.after_app_thumb = ('app_files', action, bundle_id, relative, payload)
+            self.cancel_transfer_button.setText(tr('Cancelar'));self.cancel_transfer_button.setEnabled(True)
+            self.cancel_transfer_button.setVisible(action in ('upload', 'export', 'stage_music', 'delete'))
+            self.app_thumb_worker.stop()
+            self.update_buttons()
+            return
         labels = {
             'list_apps': 'Leyendo las apps compatibles del iPhone…',
             'list_folder': 'Leyendo la carpeta de la aplicación…',
@@ -2536,6 +2618,7 @@ class Window(QMainWindow):
             else:
                 self.app_checked.intersection_update(e['relative'] for e in self.app_entries)
             self.app_codec_epoch += 1
+            self.app_thumb_epoch += 1
             self._apply_cached_app_codecs()
             self.populate_app_table()
             message = tr('Carpeta vacía.') if not self.app_entries else tr(f'{len(self.app_entries)} elementos en la carpeta.')
@@ -2646,6 +2729,37 @@ class Window(QMainWindow):
             self.schedule_artwork()
             self.schedule_app_codecs()
 
+    def _app_entry_thumbnail_icon(self, entry):
+        kind = entry.get('kind', 'file')
+        if kind == 'dir':
+            return getattr(self, 'default_folder_icon', QIcon())
+        thumb = entry.get('thumbnail')
+        if thumb:
+            cached_icon = entry.get('_icon')
+            if cached_icon is not None:
+                return cached_icon
+            if isinstance(thumb, QIcon):
+                entry['_icon'] = thumb
+                return thumb
+            from .visuals import table_cover
+            if isinstance(thumb, QPixmap) and not thumb.isNull():
+                icon = table_cover(thumb, 28)
+                entry['_icon'] = icon
+                return icon
+            if isinstance(thumb, (bytes, bytearray, memoryview)):
+                pix = QPixmap()
+                if pix.loadFromData(bytes(thumb)):
+                    icon = table_cover(pix, 28)
+                    entry['_icon'] = icon
+                    return icon
+        from .app_files import IMAGE_THUMB_EXTENSIONS, AUDIO_THUMB_EXTENSIONS
+        suffix = Path(entry.get('name', '')).suffix.lower()
+        if suffix in IMAGE_THUMB_EXTENSIONS:
+            return getattr(self, 'default_image_icon', getattr(self, 'default_file_icon', QIcon()))
+        if suffix in AUDIO_THUMB_EXTENSIONS:
+            return getattr(self, 'default_audio_file_icon', getattr(self, 'default_file_icon', QIcon()))
+        return getattr(self, 'default_file_icon', QIcon())
+
     def refresh_app_table_icons(self):
         if not hasattr(self,'app_table'):return
         by_rel = {entry['relative']: entry for entry in self.app_entries}
@@ -2656,7 +2770,7 @@ class Window(QMainWindow):
                 if item is None:continue
                 entry = by_rel.get(item.data(Qt.ItemDataRole.UserRole))
                 if entry is not None:
-                    item.setIcon(self.default_folder_icon if entry.get('kind') == 'dir' else self.default_file_icon)
+                    item.setIcon(self._app_entry_thumbnail_icon(entry))
         finally:
             self._updating_app_table = False
 
@@ -2706,10 +2820,12 @@ class Window(QMainWindow):
         if not self.app_current_bundle:
             return
         for entry in self.app_entries:
+            key = self._app_codec_cache_key(self.app_current_bundle, entry)
             if self._app_entry_extension(entry) == 'M4A' and 'codec' not in entry:
-                key = self._app_codec_cache_key(self.app_current_bundle, entry)
                 if key in self.app_codec_cache:
                     entry['codec'] = self.app_codec_cache[key]
+            if 'thumbnail' not in entry and key in self.app_thumb_cache:
+                entry['thumbnail'] = self.app_thumb_cache[key]
 
     @classmethod
     def _app_entry_type_label(cls, entry):
@@ -2835,10 +2951,11 @@ class Window(QMainWindow):
     def schedule_app_codecs(self):
         if (not self.background_enabled or self.closing or self.pages.currentIndex() != 4
                 or not self.app_current_bundle or not self.app_entries
-                or self.app_codec_worker is not None or self.app_worker is not None
-                or self.transfer_worker is not None or self.library_worker is not None
-                or self.device_worker is not None or self.thumbnail_worker is not None
-                or self.after_artwork is not None or self.after_app_codec is not None):
+                or self.app_codec_worker is not None or self.app_thumb_worker is not None
+                or self.app_worker is not None or self.transfer_worker is not None
+                or self.library_worker is not None or self.device_worker is not None
+                or self.thumbnail_worker is not None
+                or self.after_artwork is not None or self.after_app_codec is not None or self.after_app_thumb is not None):
             return
         bundle_id = self.app_current_bundle
         pending_items = []
@@ -2864,6 +2981,7 @@ class Window(QMainWindow):
                 if key not in self.app_codec_cache:
                     pending_items.append((entry['relative'], entry.get('size')))
         if not pending_items:
+            self.schedule_app_thumbnails()
             return
         self.app_codec_worker = AppCodecWorker(bundle_id, pending_items, self.app_codec_epoch, self)
         self.app_codec_worker.batch.connect(self.app_codec_batch_ready)
@@ -2926,6 +3044,105 @@ class Window(QMainWindow):
                 self.start_app_action(*pending[1:])
             elif pending[0] == 'transfer':
                 self.start_transfer(*pending[1:])
+        else:
+            self.schedule_app_thumbnails()
+
+    def schedule_app_thumbnails(self):
+        if (not self.background_enabled or self.closing or self.pages.currentIndex() != 4
+                or not self.app_current_bundle or not self.app_entries
+                or self.app_thumb_worker is not None or self.app_codec_worker is not None
+                or self.app_worker is not None or self.transfer_worker is not None
+                or self.library_worker is not None or self.device_worker is not None
+                or self.thumbnail_worker is not None
+                or self.after_artwork is not None or self.after_app_codec is not None or self.after_app_thumb is not None):
+            return
+        from .app_files import IMAGE_THUMB_EXTENSIONS, AUDIO_THUMB_EXTENSIONS
+        supported = IMAGE_THUMB_EXTENSIONS | AUDIO_THUMB_EXTENSIONS
+        bundle_id = self.app_current_bundle
+        pending_items = []
+        seen = set()
+        if hasattr(self, 'app_table'):
+            by_rel = {e['relative']: e for e in self.app_entries}
+            for row in range(self.app_table.rowCount()):
+                item = self.app_table.item(row, 0)
+                if item is None:
+                    continue
+                rel = item.data(Qt.ItemDataRole.UserRole)
+                entry = by_rel.get(rel)
+                if (entry and entry.get('kind', 'file') == 'file'
+                        and Path(entry.get('name', '')).suffix.lower() in supported
+                        and 'thumbnail' not in entry):
+                    key = self._app_codec_cache_key(bundle_id, entry)
+                    if key not in self.app_thumb_cache:
+                        pending_items.append((entry['relative'], entry.get('size')))
+                        seen.add(entry['relative'])
+        for entry in self.app_entries:
+            if entry['relative'] in seen:
+                continue
+            if (entry.get('kind', 'file') == 'file'
+                    and Path(entry.get('name', '')).suffix.lower() in supported
+                    and 'thumbnail' not in entry):
+                key = self._app_codec_cache_key(bundle_id, entry)
+                if key not in self.app_thumb_cache:
+                    pending_items.append((entry['relative'], entry.get('size')))
+        if not pending_items:
+            return
+        self.app_thumb_worker = AppThumbnailWorker(bundle_id, pending_items, self.app_thumb_epoch, self)
+        self.app_thumb_worker.batch.connect(self.app_thumb_batch_ready)
+        self.app_thumb_worker.finished.connect(self.app_thumb_finished)
+        self.app_thumb_worker.start()
+
+    def app_thumb_batch_ready(self, epoch, bundle_id, mapping):
+        if epoch != self.app_thumb_epoch or bundle_id != self.app_current_bundle or not mapping:
+            return
+        by_rel = {e['relative']: e for e in self.app_entries}
+        updated_rels = set()
+        for rel, data in mapping.items():
+            entry = by_rel.get(rel)
+            if entry is None:
+                continue
+            key = self._app_codec_cache_key(bundle_id, entry)
+            if len(self.app_thumb_cache) > 1024:
+                self.app_thumb_cache.clear()
+            raw = bytes(data) if data else b''
+            self.app_thumb_cache[key] = raw
+            entry['thumbnail'] = raw
+            entry.pop('_icon', None)
+            if raw:
+                updated_rels.add(rel)
+        if not updated_rels or not hasattr(self, 'app_table'):
+            return
+        sorting = self.app_table.isSortingEnabled()
+        self.app_table.setSortingEnabled(False)
+        self._updating_app_table = True
+        try:
+            for row in range(self.app_table.rowCount()):
+                name_item = self.app_table.item(row, 0)
+                if name_item is None:
+                    continue
+                rel = name_item.data(Qt.ItemDataRole.UserRole)
+                if rel in updated_rels:
+                    name_item.setIcon(self._app_entry_thumbnail_icon(by_rel[rel]))
+        finally:
+            self._updating_app_table = False
+            self.app_table.setSortingEnabled(sorting)
+
+    def app_thumb_finished(self):
+        worker = self.app_thumb_worker
+        self.app_thumb_worker = None
+        if worker is not None:
+            worker.deleteLater()
+        pending, self.after_app_thumb = self.after_app_thumb, None
+        self.update_buttons()
+        if pending:
+            if pending[0] == 'device':
+                self.check_device()
+            elif pending[0] == 'library':
+                self.load_library(automatic=pending[1])
+            elif pending[0] == 'app_files':
+                self.start_app_action(*pending[1:])
+            elif pending[0] == 'transfer':
+                self.start_transfer(*pending[1:])
 
     def populate_app_table(self, *ignored):
         if not hasattr(self,'app_table'):return
@@ -2962,8 +3179,7 @@ class Window(QMainWindow):
                 name_item.setData(SORT_ROLE, ('0:' if kind == 'dir' else '1:') + text_key(entry['name']))
                 name_item.setFlags(name_item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
                 name_item.setCheckState(Qt.CheckState.Checked if entry['relative'] in self.app_checked else Qt.CheckState.Unchecked)
-                if hasattr(self,'default_folder_icon'):
-                    name_item.setIcon(self.default_folder_icon if kind == 'dir' else self.default_file_icon)
+                name_item.setIcon(self._app_entry_thumbnail_icon(entry))
                 kind_item = SortableItem(kind_label)
                 kind_item.setData(SORT_ROLE, self._app_entry_type_sort_key(entry))
                 size_item = SortableItem('—' if size is None else byte_label(size))
@@ -2986,7 +3202,8 @@ class Window(QMainWindow):
             event.ignore();return
         if self.pages.currentIndex() == 4:
             busy = (self.worker is not None or self.transfer_worker is not None or self.app_worker is not None
-                    or self.library_worker is not None or self.device_worker is not None or self.after_artwork is not None or self.after_app_codec is not None)
+                    or self.library_worker is not None or self.device_worker is not None or self.after_artwork is not None
+                    or self.after_app_codec is not None or self.after_app_thumb is not None)
             if not busy and self.app_current_bundle:
                 self.drop_veil.reveal('Suelta archivos o carpetas aquí', 'Se copiarán en la carpeta actual de la aplicación seleccionada.')
                 event.acceptProposedAction()
@@ -3047,6 +3264,7 @@ class Window(QMainWindow):
         self.closing=True;self.preview_pending=None;self.preview_generation+=1
         self.after_artwork = None
         self.after_app_codec = None
+        self.after_app_thumb = None
         self.device_timer.stop()
         self.artwork_timer.stop()
         if hasattr(self, 'update_timer'):
@@ -3057,6 +3275,9 @@ class Window(QMainWindow):
         if self.app_codec_worker is not None:
             self.app_codec_worker.stop()
             self.app_codec_worker.wait()
+        if self.app_thumb_worker is not None:
+            self.app_thumb_worker.stop()
+            self.app_thumb_worker.wait()
         if self.worker is not None:
             self.worker.requestInterruption()
             self.worker.wait()

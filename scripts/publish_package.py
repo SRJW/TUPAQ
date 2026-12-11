@@ -16,11 +16,11 @@ def main():
     if subprocess.run(view, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         with tempfile.TemporaryDirectory() as directory:
             notes = Path(directory)/'notes.md'
-            notes.write_text('''TUPAQ 0.3.0-preview.51: **Refinamiento visual Tahoe 26 (Windows 11 Mica y macOS Liquid Glass) estilo Finder y Apple Music**.
+            notes.write_text('''TUPAQ 0.3.0-preview.52: **Miniaturas en Archivos de apps y detección local opcional de SF Pro en Windows**.
 
-- **Sidebar integrada de borde a borde (`0 px`) con selección azul del sistema:** se elimina el margen exterior que convertía la barra lateral en una tarjeta flotante gris, adoptando un divisor sutil de `1 px`, selección translúcida azul (`rgba(0,122,255,0.14)` claro / `rgba(10,132,255,0.22)` oscuro), indicador `›` discreto en el pie USB, `NSGlassEffectView` a pantalla completa detrás de los semáforos en macOS 26 y **Mica + `DWMWA_USE_HOSTBACKDROPBRUSH` / `DWMWA_CAPTION_COLOR`** en Windows 11.
-- **Controles ligeros y jerarquía Tahoe 26 sin cajas grises anidadas:** se elimina el recuadro gris alrededor de los controles de *Archivos de apps* y la barra pesada de `Documentos`, sustituyendo los botones grises planos por superficies claras elevadas (`#FFFFFF` con borde sutil en Claro / `rgba(255,255,255,0.085)` en Oscuro), CTA principal azul y botón `Eliminar` suavemente tintado en rojo.
-- **Validado con 310 pruebas automatizadas** (1 omitida dependiente de entorno) y comparación visual directa en Claro y Oscuro.
+- **Miniaturas en *Archivos de apps*:** vista previa en miniatura (`28 × 28 px` con esquinas redondeadas) para imágenes (`.png`, `.jpg`, `.jpeg`, `.webp`, `.bmp`, `.gif`, `.tiff`, `.heic`, hasta 8 MB) y carátulas incrustadas de audio (`.m4a`/`.alac`, `.mp3`, `.flac`, `.aiff`) mediante lectura acotada por USB (`house_arrest` / AFC) sin descargar archivos completos ni interferir con la detección de códecs o transferencias.
+- **Tipografía SF Pro opcional en Windows (sin redistribuir archivos):** si el usuario tiene instalada localmente `SF Pro` (`SF Pro Text` / `SF Pro Display`) en Windows, TUPAQ la prioriza automáticamente para máxima coherencia estética con macOS Tahoe 26, manteniendo `Segoe UI Variable Text` como respaldo predeterminado.
+- **Refinamiento visual Tahoe 26 completo** y validado con **312 pruebas automatizadas**.
 
 MP3, WAV, M4A (AAC/ALAC) y AIFF nativos para Música (más conversión opcional de FLAC/OGG/Opus/WMA vía `ffmpeg`); cualquier formato dentro de `/Documents` de apps compatibles. Windows necesita el servicio/controlador USB de Apple. Paquetes sin firma ni notarización. No se distribuyen fuentes ni DLL de Apple o 3uTools.
 ''', encoding='utf-8')

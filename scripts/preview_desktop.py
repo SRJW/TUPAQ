@@ -32,12 +32,32 @@ for n,fixture in enumerate(('sample.mp3','covered-aac.m4a','sample.wav')):
  track['thumbnail']=thumbnail(__import__('importios.audio',fromlist=['read_artwork']).read_artwork(path))
  track['title']=('Órbita','Luz de madrugada','Todo vuelve')[n];w.accept_track(track)
 from datetime import datetime
+from PySide6.QtCore import QByteArray, QBuffer, QIODevice
+thumb_buf = QByteArray()
+thumb_dev = QBuffer(thumb_buf)
+thumb_dev.open(QIODevice.OpenModeFlag.WriteOnly)
+thumb_img = QPixmap(64, 64)
+tp = QPainter(thumb_img)
+tg = QLinearGradient(0, 0, 64, 64)
+tg.setColorAt(0, QColor('#2d8cff'))
+tg.setColorAt(1, QColor('#8a3ffc'))
+tp.fillRect(thumb_img.rect(), tg)
+tp.setPen(QColor('#ffffff'))
+tp.drawEllipse(16, 16, 32, 32)
+tp.end()
+thumb_img.save(thumb_dev, 'PNG')
 w.app_list=[{'bundle_id':'org.videolan.vlc-ios','name':'VLC','version':'3.5.0'},{'bundle_id':'com.example.reader','name':'Lector PDF','version':'2.1'}]
 w.app_list_token='synthetic-preview'
 w.app_selector.blockSignals(True);w.app_selector.addItem('VLC (org.videolan.vlc-ios)','org.videolan.vlc-ios');w.app_selector.addItem('Lector PDF (com.example.reader)','com.example.reader');w.app_selector.blockSignals(False)
 w.app_current_bundle='org.videolan.vlc-ios';w.app_current_path=''
-w.app_entries=[{'name':'Películas','relative':'Películas','kind':'dir','size':None,'modified':datetime(2026,5,1,12,30)},{'name':'Concierto.mp4','relative':'Concierto.mp4','kind':'file','size':42*1024**2,'modified':datetime(2026,5,2,18,15)},{'name':'Notas.pdf','relative':'Notas.pdf','kind':'file','size':380*1024,'modified':datetime(2026,5,3,9,5)}]
-w.populate_app_table();w.app_status.setText('3 elementos en la carpeta.')
+w.app_entries=[
+    {'name':'Películas','relative':'Películas','kind':'dir','size':None,'modified':datetime(2026,5,1,12,30)},
+    {'name':'Concierto.mp4','relative':'Concierto.mp4','kind':'file','size':42*1024**2,'modified':datetime(2026,5,2,18,15)},
+    {'name':'Luz de madrugada.m4a','relative':'Luz de madrugada.m4a','kind':'file','codec':'ALAC','size':24*1024**2,'modified':datetime(2026,5,2,19,20),'thumbnail':read_artwork(ROOT/'tests'/'fixtures'/'covered-aac.m4a')},
+    {'name':'Notas.pdf','relative':'Notas.pdf','kind':'file','size':380*1024,'modified':datetime(2026,5,3,9,5)},
+    {'name':'Portada.png','relative':'Portada.png','kind':'file','size':920*1024,'modified':datetime(2026,5,3,10,15),'thumbnail':bytes(thumb_buf)},
+]
+w.populate_app_table();w.app_status.setText('5 elementos en la carpeta.')
 w.read_finished();w.update_buttons();w.show();app.processEvents()
 for mode,index in [('oscuro',2),('claro',1)]:
  w.theme_choice.setCurrentIndex(index);app.processEvents()

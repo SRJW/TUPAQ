@@ -75,5 +75,5 @@ class FontApplicationTests(unittest.TestCase):
         native=QFontInfo(QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)).family()
         with patch('importios.typography.sys.platform','win32'),patch('importios.typography.QFontDatabase.families',return_value=['PP Mori']) as families,patch('importios.typography.QFontDatabase.addApplicationFont') as load:
             configure(APP,'/missing/Mori.ttf','PP Mori')
-            self.assertEqual(QFontInfo(APP.font()).family(),native);families.assert_not_called();load.assert_not_called()
+            self.assertEqual(QFontInfo(APP.font()).family(),native);self.assertNotIn('PP Mori',APP.font().families());load.assert_not_called()
         configure(APP)

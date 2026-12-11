@@ -957,6 +957,7 @@ def build(window):
 
     window.app_table = QTableWidget(0, 4)
     window.app_table.setObjectName('contentTable')
+    window.app_table.setIconSize(QSize(28, 28))
     window.app_table.setHorizontalHeaderLabels(['Nombre', 'Tipo', 'Tamaño', 'Modificado'])
     window.app_table.setItemDelegateForColumn(0, SelectionDelegate(window.app_table))
     for col, align in (
@@ -1502,6 +1503,8 @@ def apply_theme(window):
     window.default_music_icon = music_placeholder_icon(c['card'], c['border'], c['muted'], 30)
     window.library_model.default_icon = window.default_music_icon
     window.default_folder_icon = line_icon('folder', c['accent'], 20)
+    window.default_image_icon = line_icon('image', c['accent'], 20)
+    window.default_audio_file_icon = line_icon('music', c['accent'], 20)
     window.default_file_icon = line_icon('file', c['muted'], 20)
 
     if window.library_model.rowCount():

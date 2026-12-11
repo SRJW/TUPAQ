@@ -292,6 +292,162 @@ async def inspect_m4a_codecs(bundle_id, items, on_batch=None, is_cancelled=None,
     return results
 
 
+IMAGE_THUMB_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif', '.tif', '.tiff', '.heic', '.heif'}
+AUDIO_THUMB_EXTENSIONS = {'.m4a', '.m4b', '.alac', '.mp3', '.flac', '.aif', '.aiff'}
+MAX_IMAGE_THUMB_BYTES = 8 * 1024 * 1024
+MAX_AUDIO_THUMB_HEADER_BYTES = 5 * 1024 * 1024
+
+
+def _decode_app_thumbnail(raw_image: bytes, limit: int = 72) -> bytes:
+    if not raw_image:
+        return b''
+    from .artwork import thumbnail
+    return thumbnail(raw_image, limit=limit) or b''
+
+
+async def inspect_app_thumbnail(afc, relative, expected_size=None, limit=72):
+    """Read bounded image bytes or embedded audio metadata over AFC and return scaled PNG thumbnail bytes."""
+    import io
+    import struct
+    from mutagen.flac import FLAC
+    from mutagen.id3 import ID3
+    from mutagen.mp4 import MP4
+
+    clean = normalize_relative(relative)
+    if not clean or not hasattr(afc, 'fseek'):
+        return b''
+    suffix = Path(clean).suffix.lower()
+    if suffix not in IMAGE_THUMB_EXTENSIONS and suffix not in AUDIO_THUMB_EXTENSIONS:
+        return b''
+
+    remote = documents_path(clean)
+    info = await _stat_or_none(afc, remote)
+    if not isinstance(info, dict) or info.get('st_ifmt') != 'S_IFREG':
+        return b''
+    size = info.get('st_size')
+    if type(size) is not int or size <= 0 or size > MAX_FILE_BYTES:
+        return b''
+    if expected_size is not None and size != expected_size:
+        return b''
+    if suffix in IMAGE_THUMB_EXTENSIONS and size > MAX_IMAGE_THUMB_BYTES:
+        return b''
+
+    handle = await afc.fopen(remote, 'r')
+    budget = 8 * 1024**2 + 65536
+    try:
+        async def read(offset, length):
+            nonlocal budget
+            if offset < 0 or length < 0 or offset + length > size or length > budget:
+                raise ValueError('thumb-bounds')
+            budget -= length
+            await afc.fseek(handle, offset)
+            data = bytearray()
+            while len(data) < length:
+                block = await afc.fread(handle, min(65536, length - len(data)))
+                if not block or len(block) > length - len(data):
+                    raise ValueError('thumb-truncated')
+                data.extend(block)
+            return bytes(data)
+
+        if suffix in IMAGE_THUMB_EXTENSIONS:
+            return _decode_app_thumbnail(await read(0, size), limit=limit)
+
+        if suffix in ('.m4a', '.m4b', '.alac'):
+            if size < 12:
+                return b''
+            header = await read(0, 12)
+            if len(header) < 8 or header[4:8] != b'ftyp':
+                return b''
+            offset = 0
+            ftyp = b''
+            for _ in range(1024):
+                if offset + 8 > size:
+                    break
+                atom = await read(offset, 8)
+                length, kind = struct.unpack('>I4s', atom)
+                start = 8
+                if length == 1:
+                    length = struct.unpack('>Q', await read(offset + 8, 8))[0]
+                    start = 16
+                elif length == 0:
+                    length = size - offset
+                if not start <= length <= size - offset:
+                    break
+                if kind == b'ftyp' and length <= 4096:
+                    ftyp = await read(offset, length)
+                elif kind == b'moov':
+                    if ftyp and length <= 8 * 1024**2:
+                        mp4 = MP4(io.BytesIO(ftyp + await read(offset, length)))
+                        covers = (mp4.tags or {}).get('covr') if mp4.tags else None
+                        if covers:
+                            return _decode_app_thumbnail(bytes(covers[0]), limit=limit)
+                    return b''
+                offset += length
+            return b''
+
+        if suffix == '.mp3':
+            if size < 10:
+                return b''
+            hdr = await read(0, 10)
+            if hdr[:3] != b'ID3':
+                return b''
+            tag_size = ((hdr[6] & 0x7F) << 21) | ((hdr[7] & 0x7F) << 14) | ((hdr[8] & 0x7F) << 7) | (hdr[9] & 0x7F)
+            total = min(size, 10 + tag_size)
+            if total > MAX_AUDIO_THUMB_HEADER_BYTES:
+                return b''
+            tags = ID3(io.BytesIO(await read(0, total)))
+            pictures = tags.getall('APIC')
+            if pictures:
+                cover = next((p.data for p in pictures if p.type == 3), pictures[0].data)
+                return _decode_app_thumbnail(bytes(cover), limit=limit)
+            return b''
+
+        if suffix == '.flac' and size >= 8:
+            hdr = await read(0, min(size, MAX_AUDIO_THUMB_HEADER_BYTES))
+            if hdr[:4] == b'fLaC':
+                flac = FLAC(io.BytesIO(hdr))
+                if flac.pictures:
+                    cover = next((p.data for p in flac.pictures if p.type == 3), flac.pictures[0].data)
+                    return _decode_app_thumbnail(bytes(cover), limit=limit)
+            return b''
+
+        if suffix in ('.aif', '.aiff') and size <= MAX_AUDIO_THUMB_HEADER_BYTES:
+            import mutagen
+            audio = mutagen.File(io.BytesIO(await read(0, size)))
+            tags = audio.tags if audio is not None else None
+            if tags and hasattr(tags, 'getall'):
+                pictures = tags.getall('APIC')
+                if pictures:
+                    cover = next((p.data for p in pictures if p.type == 3), pictures[0].data)
+                    return _decode_app_thumbnail(bytes(cover), limit=limit)
+            return b''
+    except Exception:
+        return b''
+    finally:
+        with suppress(Exception):
+            await afc.fclose(handle)
+    return b''
+
+
+async def inspect_app_thumbnails(bundle_id, items, on_batch=None, is_cancelled=None, batch_size=8, limit=72):
+    """Fetch bounded image/cover thumbnails in /Documents over a single house_arrest session."""
+    pending = {}
+    results = {}
+    async with app_documents(bundle_id) as afc:
+        for rel, expected_size in items:
+            if is_cancelled and is_cancelled():
+                break
+            thumb = await inspect_app_thumbnail(afc, rel, expected_size, limit=limit)
+            results[rel] = thumb
+            pending[rel] = thumb
+            if len(pending) >= batch_size and on_batch is not None:
+                on_batch(dict(pending))
+                pending.clear()
+    if pending and on_batch is not None and not (is_cancelled and is_cancelled()):
+        on_batch(dict(pending))
+    return results
+
+
 async def create_folder(afc, relative, folder_name):
     """Create a new folder inside /Documents[/relative] without overwriting anything."""
     name = validate_name(folder_name.strip() if isinstance(folder_name, str) else '')
