@@ -19,9 +19,12 @@ def _is_offscreen_platform() -> bool:
 # Windows 11 DWM (Mica base window + Acrylic transient popups)
 # ---------------------------------------------------------------------------
 
+DWMWA_USE_HOSTBACKDROPBRUSH = 17
 DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 DWMWA_WINDOW_CORNER_PREFERENCE = 33
+DWMWA_CAPTION_COLOR = 35
 DWMWA_SYSTEMBACKDROP_TYPE = 38
+DWMWA_COLOR_DEFAULT = 0xFFFFFFFF
 
 DWMWCP_DEFAULT = 0
 DWMWCP_ROUND = 2
@@ -66,6 +69,10 @@ def apply_windows_glass(window: QWidget, *, dark: bool, reduced: bool = False) -
             return False
         dark_val = c_int(1 if dark else 0)
         dwm.DwmSetWindowAttribute(c_void_p(hwnd), DWMWA_USE_IMMERSIVE_DARK_MODE, ctypes.byref(dark_val), ctypes.sizeof(dark_val))
+        host_backdrop = c_int(0 if reduced else 1)
+        dwm.DwmSetWindowAttribute(c_void_p(hwnd), DWMWA_USE_HOSTBACKDROPBRUSH, ctypes.byref(host_backdrop), ctypes.sizeof(host_backdrop))
+        caption_default = c_int(-1)  # 0xFFFFFFFF (DWMWA_COLOR_DEFAULT)
+        dwm.DwmSetWindowAttribute(c_void_p(hwnd), DWMWA_CAPTION_COLOR, ctypes.byref(caption_default), ctypes.sizeof(caption_default))
         corner = c_int(DWMWCP_ROUND)
         dwm.DwmSetWindowAttribute(c_void_p(hwnd), DWMWA_WINDOW_CORNER_PREFERENCE, ctypes.byref(corner), ctypes.sizeof(corner))
         backdrop = c_int(DWMSBT_NONE if reduced else DWMSBT_MAINWINDOW)
@@ -381,7 +388,7 @@ class NativeGlassController:
                     self._glass_container = glass_container
             target_parent = self._glass_container or host_parent
 
-            sidebar_tint = (0.11, 0.11, 0.125, 0.72) if dark else (0.95, 0.95, 0.97, 0.72)
+            sidebar_tint = (0.11, 0.12, 0.135, 0.64) if dark else (0.93, 0.955, 0.99, 0.44)
             toolbar_tint = (0.24, 0.24, 0.255, 0.62) if dark else (0.99, 0.99, 1.0, 0.72)
 
             if not self._panel_views:
@@ -389,7 +396,7 @@ class NativeGlassController:
                 if hasattr(self.window, 'sidebar'):
                     specs.append((
                         self.window.sidebar,
-                        16.0,
+                        0.0,
                         False,
                         sidebar_tint,
                         _NS_VISUAL_EFFECT_MATERIAL_SIDEBAR,
@@ -457,9 +464,9 @@ class NativeGlassController:
         h = float(widget.height())
         if title_h is None:
             title_h = self._macos_titlebar_height()
-        if widget is getattr(self.window, 'sidebar', None) and title_h > 0:
-            # Extend sidebar glass up behind traffic lights inside NSThemeFrame with symmetric 10px margin.
-            return _ns_rect(float(pos.x()), 10.0, w, wh + title_h - 20.0)
+        if widget is getattr(self.window, 'sidebar', None):
+            # Edge-to-edge Finder-style sidebar spanning full window height behind traffic lights.
+            return _ns_rect(float(pos.x()), 0.0, w, wh + max(0.0, float(title_h)))
         ns_y = wh - float(pos.y()) - h
         return _ns_rect(float(pos.x()), ns_y, w, h)
 

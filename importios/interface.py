@@ -131,7 +131,7 @@ def build(window):
     outer = QHBoxLayout()
     window.top_layout = outer
     outer.setSpacing(0)
-    outer.setContentsMargins(10, 10, 0, 10)
+    outer.setContentsMargins(0, 0, 0, 0)
     shell.addLayout(outer, 1)
 
     sidebar = QFrame()
@@ -176,13 +176,15 @@ def build(window):
     footer = QFrame()
     footer.setObjectName('sidebarFooter')
     footer_layout = QHBoxLayout(footer)
-    footer_layout.setContentsMargins(10, 6, 10, 4)
+    footer_layout.setContentsMargins(8, 8, 8, 2)
     footer_layout.setSpacing(7)
     window.sidebar_dot = text_label('●', 'connectionDot')
     window.sidebar_dot.setProperty('connected', False)
     footer_layout.addWidget(window.sidebar_dot)
     window.sidebar_connection = text_label('Sin conexión USB', 'small')
     footer_layout.addWidget(window.sidebar_connection, 1)
+    window.sidebar_chevron = text_label('›', 'small')
+    footer_layout.addWidget(window.sidebar_chevron)
     side.addWidget(footer)
     outer.addWidget(sidebar)
 
@@ -875,8 +877,10 @@ def build(window):
     window.toolbar_glass_widgets.append(window.apps_toolbar_glass)
     apps_header.addWidget(window.apps_toolbar_glass)
 
-    apps_bar, apps_bar_layout = panel()
-    apps_bar_layout.setContentsMargins(14, 12, 14, 12)
+    apps_bar = QWidget()
+    apps_bar.setObjectName('appsBar')
+    apps_bar_layout = QVBoxLayout(apps_bar)
+    apps_bar_layout.setContentsMargins(0, 2, 0, 2)
     apps_bar_layout.setSpacing(10)
     selector_row = QHBoxLayout()
     selector_row.setSpacing(10)
@@ -935,7 +939,7 @@ def build(window):
     path_bar = QFrame()
     path_bar.setObjectName('pathBar')
     path_row = QHBoxLayout(path_bar)
-    path_row.setContentsMargins(10, 5, 12, 5)
+    path_row.setContentsMargins(2, 4, 4, 4)
     path_row.setSpacing(6)
     window.app_breadcrumbs = QHBoxLayout()
     window.app_breadcrumbs.setContentsMargins(0, 0, 0, 0)
@@ -1212,9 +1216,9 @@ def apply_theme(window):
             'muted': '#98989d',
             'border': 'rgba(255,255,255,0.09)',
             'rowLine': 'rgba(255,255,255,0.055)',
-            'button': 'rgba(255,255,255,0.08)',
-            'hover': 'rgba(255,255,255,0.13)',
-            'pressed': 'rgba(255,255,255,0.18)',
+            'button': 'rgba(255,255,255,0.085)',
+            'hover': 'rgba(255,255,255,0.135)',
+            'pressed': 'rgba(255,255,255,0.19)',
             'selected': '#0a84ff',
             'selectedText': '#ffffff',
             'alternate': 'rgba(255,255,255,0.024)',
@@ -1223,11 +1227,11 @@ def apply_theme(window):
             'orange': '#0a84ff',
             'primaryText': '#ffffff',
             'primaryHover': '#006be0',
-            'nav': 'rgba(255,255,255,0.14)',
-            'settingsActive': 'rgba(255,255,255,0.13)',
+            'nav': 'rgba(10,132,255,0.22)',
+            'settingsActive': 'rgba(10,132,255,0.22)',
             'battery': '#30d158',
             'surfaceGlass': 'rgba(68,68,72,0.82)' if not reduced else '#333336',
-            'well': 'rgba(255,255,255,0.075)' if not reduced else '#303034',
+            'well': 'rgba(255,255,255,0.07)' if not reduced else '#2f3033',
             'segActive': 'rgba(255,255,255,0.16)',
             'popup': '#2c2c2e',
             'destructive': '#ff453a',
@@ -1236,15 +1240,15 @@ def apply_theme(window):
         if dark
         else {
             'bg': '#ffffff',
-            'side': '#f2f2f6',
-            'card': '#f6f6f9',
+            'side': '#ecf1f8',
+            'card': '#f8f9fb',
             'text': '#1d1d1f',
             'muted': '#6e6e73',
-            'border': 'rgba(0,0,0,0.075)',
-            'rowLine': 'rgba(0,0,0,0.045)',
-            'button': 'rgba(120,120,128,0.10)',
-            'hover': 'rgba(120,120,128,0.16)',
-            'pressed': 'rgba(120,120,128,0.22)',
+            'border': 'rgba(0,0,0,0.085)',
+            'rowLine': 'rgba(0,0,0,0.055)',
+            'button': '#ffffff',
+            'hover': '#f5f6f8',
+            'pressed': '#eceef2',
             'selected': '#007aff',
             'selectedText': '#ffffff',
             'alternate': 'rgba(0,0,0,0.018)',
@@ -1253,14 +1257,14 @@ def apply_theme(window):
             'orange': '#007aff',
             'primaryText': '#ffffff',
             'primaryHover': '#0063d1',
-            'nav': 'rgba(0,0,0,0.075)',
-            'settingsActive': 'rgba(0,0,0,0.07)',
+            'nav': 'rgba(0,122,255,0.14)',
+            'settingsActive': 'rgba(0,122,255,0.14)',
             'battery': '#28cd41',
-            'surfaceGlass': 'rgba(255,255,255,0.78)' if not reduced else '#f2f2f5',
-            'well': 'rgba(120,120,128,0.10)' if not reduced else '#efeff3',
+            'surfaceGlass': 'rgba(248,249,252,0.82)' if not reduced else '#f2f3f7',
+            'well': 'rgba(0,0,0,0.035)' if not reduced else '#f2f2f6',
             'segActive': '#ffffff',
             'popup': '#ffffff',
-            'destructive': '#ff3b30',
+            'destructive': '#e5352b',
             'bannerBg': 'rgba(0,122,255,0.09)',
         }
     )
@@ -1286,7 +1290,8 @@ def apply_theme(window):
     window.setPalette(palette)
 
     if hasattr(window, 'top_layout') and hasattr(window, 'sidebar_layout'):
-        window.top_layout.setContentsMargins(10, 10, 0, 10)
+        window.top_layout.setContentsMargins(0, 0, 0, 0)
+        window.sidebar_layout.setContentsMargins(12, 18, 12, 12)
 
     native_active = False
     if hasattr(window, 'native_glass'):
@@ -1301,27 +1306,33 @@ def apply_theme(window):
     family = css_family(getattr(app, 'typography_family', app.font().family()))
     base = app.font().pointSizeF()
 
-    side_bg = 'transparent'
-    side_border = f"1px solid {'rgba(255,255,255,0.10)' if dark else 'rgba(0,0,0,0.06)'}" if (native_active and not reduced) else '0'
+    side_bg = ('rgba(22,23,26,0.44)' if dark else 'rgba(226,237,252,0.38)') if (native_active and not reduced) else 'transparent'
+    side_sep = 'rgba(255,255,255,0.08)' if dark else 'rgba(0,0,0,0.08)'
     if native_active and not reduced:
-        toolbar_glass_bg = 'rgba(255,255,255,0.085)' if dark else 'rgba(255,255,255,0.52)'
-        toolbar_glass_border = '1px solid rgba(255,255,255,0.16)' if dark else '1px solid rgba(0,0,0,0.08)'
+        toolbar_glass_bg = 'rgba(255,255,255,0.085)' if dark else 'rgba(255,255,255,0.68)'
+        toolbar_glass_border = '1px solid rgba(255,255,255,0.16)' if dark else '1px solid rgba(0,0,0,0.085)'
     else:
         toolbar_glass_bg = c['surfaceGlass']
-        toolbar_glass_border = f"1px solid {'rgba(255,255,255,0.13)' if dark else 'rgba(0,0,0,0.08)'}"
+        toolbar_glass_border = f"1px solid {'rgba(255,255,255,0.13)' if dark else 'rgba(0,0,0,0.085)'}"
 
-    glass_rim = 'rgba(255,255,255,0.10)' if dark else 'rgba(0,0,0,0.075)'
+    glass_rim = 'rgba(255,255,255,0.12)' if dark else 'rgba(0,0,0,0.095)'
+    btn_bottom = 'rgba(255,255,255,0.16)' if dark else 'rgba(0,0,0,0.14)'
     primary_rim = 'rgba(255,255,255,0.22)' if dark else 'rgba(0,0,0,0.08)'
     thumb_rim = 'rgba(255,255,255,0.12)' if dark else 'rgba(0,0,0,0.08)'
-    nav_text = '#ebebf0' if dark else '#1d1d1f'
-    nav_hover = 'rgba(255,255,255,0.08)' if dark else 'rgba(0,0,0,0.05)'
-    nav_active_rim = 'rgba(255,255,255,0.09)' if dark else 'rgba(0,0,0,0.045)'
-    row_hover = 'rgba(255,255,255,0.055)' if dark else 'rgba(0,0,0,0.032)'
+    nav_text = '#e5e5ea' if dark else '#1d1d1f'
+    nav_active_text = '#58a6ff' if dark else '#005ec4'
+    nav_hover = 'rgba(255,255,255,0.07)' if dark else 'rgba(0,0,0,0.045)'
+    nav_active_rim = 'rgba(10,132,255,0.22)' if dark else 'rgba(0,122,255,0.12)'
+    destructive_bg = 'rgba(255,69,58,0.14)' if dark else 'rgba(255,59,48,0.07)'
+    destructive_hover = 'rgba(255,69,58,0.22)' if dark else 'rgba(255,59,48,0.13)'
+    destructive_rim = 'rgba(255,69,58,0.28)' if dark else 'rgba(255,59,48,0.18)'
+    row_hover = 'rgba(255,255,255,0.05)' if dark else 'rgba(0,0,0,0.028)'
     card_bg = c['card']
+    input_bg = 'rgba(255,255,255,0.07)' if dark else '#ffffff'
     check = (Path(__file__).with_name('assets') / 'check-light.svg').as_posix()
     minus = (Path(__file__).with_name('assets') / 'minus-light.svg').as_posix()
     chevron = (Path(__file__).with_name('assets') / ('chevron-dark.svg' if dark else 'chevron-light.svg')).as_posix()
-    ind_border = 'rgba(255,255,255,0.30)' if dark else 'rgba(0,0,0,0.22)'
+    ind_border = 'rgba(255,255,255,0.28)' if dark else 'rgba(0,0,0,0.22)'
     ind_hover = 'rgba(255,255,255,0.52)' if dark else 'rgba(0,0,0,0.42)'
     banner_bg = c['bannerBg']
     drop_bg = card_bg
@@ -1330,15 +1341,15 @@ def apply_theme(window):
     window.setStyleSheet(f'''
         QWidget {{color:{c['text']};font-family:"{family}";font-size:{base}pt;}}
         QWidget#shell,QStackedWidget {{background:transparent;}}
-        QFrame#sidebar {{background:{side_bg};border:{side_border};border-radius:16px;}}
-        QFrame#sidebarFooter {{background:transparent;border:0;}}
-        QWidget#workspace {{background:transparent;}}
+        QFrame#sidebar {{background:{side_bg};border:0;border-right:1px solid {side_sep};border-radius:0px;}}
+        QFrame#sidebarFooter {{background:transparent;border:0;border-top:1px solid {'rgba(255,255,255,0.07)' if dark else 'rgba(0,0,0,0.065)'};padding-top:6px;}}
+        QWidget#workspace,QWidget#appsBar {{background:transparent;}}
         QFrame#libraryCard {{background:transparent;border:0;}}
         QFrame#tableCard {{background:{card_bg};border:1px solid {c['border']};border-radius:12px;}}
         QFrame#devicePill {{background:{c['well']};border:1px solid {glass_rim};border-radius:14px;}}
         QFrame#toolbarGlassGroup {{background:{toolbar_glass_bg};border:{toolbar_glass_border};border-radius:17px;min-height:32px;}}
         QFrame#settingsMenu {{background:transparent;border:0;}}
-        QFrame#pathBar {{background:{c['well']};border:1px solid {c['border']};border-radius:10px;}}
+        QFrame#pathBar {{background:transparent;border:0;border-bottom:1px solid {c['rowLine']};border-radius:0px;}}
         QFrame#updateBanner {{background:{banner_bg};border:1px solid {c['accent']};border-radius:10px;margin:12px 22px 0 22px;}}
         QFrame#segmentBar {{background:{c['well']};border:1px solid {glass_rim};border-radius:16px;}}
         QPushButton#segment {{background:transparent;border:0;border-radius:12px;padding:3px 13px;color:{c['muted']};font-weight:500;}}
@@ -1365,26 +1376,28 @@ def apply_theme(window):
         QLabel#connectionDot[connected="true"] {{color:{c['battery']};}}
         QLabel#statusPill {{background:{c['well']};border:0;border-radius:11px;padding:4px 11px;font-size:{base-.5}pt;font-weight:600;}}
         QLabel#statusPill[connected="true"] {{background:{'rgba(48,209,88,0.18)' if dark else 'rgba(40,205,65,0.15)'};color:{'#6ee794' if dark else '#157232'};}}
-        QPushButton {{background:{c['button']};border:1px solid {glass_rim};border-radius:9px;padding:5px 12px;font-weight:500;}}
+        QPushButton {{background:{c['button']};border:1px solid {glass_rim};border-bottom-color:{btn_bottom};border-radius:8px;padding:5px 12px;font-weight:500;}}
         QPushButton:hover {{background:{c['hover']};}}
         QPushButton:pressed {{background:{c['pressed']};}}
         QPushButton:focus {{border:1.5px solid {c['accent']};}}
-        QPushButton#primary {{background:{c['accent']};color:{c['primaryText']};font-weight:600;border:1px solid {primary_rim};border-radius:16px;padding:6px 15px;}}
+        QPushButton#primary {{background:{c['accent']};color:{c['primaryText']};font-weight:600;border:1px solid {primary_rim};border-radius:8px;padding:5px 14px;}}
         QPushButton#primary:hover {{background:{c['accentHover']};}}
-        QPushButton#secondaryAccent {{background:{c['button']};color:{c['accent']};font-weight:600;border:1px solid {glass_rim};border-radius:9px;}}
+        QPushButton#secondaryAccent {{background:{c['button']};color:{c['accent']};font-weight:600;border:1px solid {glass_rim};border-bottom-color:{btn_bottom};border-radius:8px;}}
         QPushButton#secondaryAccent:hover {{background:{c['hover']};}}
-        QPushButton#destructive {{color:{c['destructive']};}}
+        QPushButton#destructive {{background:{destructive_bg};color:{c['destructive']};border:1px solid {destructive_rim};font-weight:500;}}
+        QPushButton#destructive:hover {{background:{destructive_hover};}}
         QPushButton#toolbarItem {{background:transparent;border:0;border-radius:14px;padding:4px 12px;font-weight:500;}}
-        QPushButton#toolbarItem:hover {{background:{c['hover']};}}
+        QPushButton#toolbarItem:hover {{background:{'rgba(255,255,255,0.10)' if dark else 'rgba(0,0,0,0.055)'};}}
         QPushButton#toolbarItem:pressed {{background:{c['pressed']};}}
         QPushButton#toolbarItem:checked {{background:{c['accent']};color:#ffffff;font-weight:600;}}
         QPushButton#toolbarIcon {{background:transparent;border:0;border-radius:14px;padding:4px;}}
-        QPushButton#toolbarIcon:hover {{background:{c['hover']};}}
+        QPushButton#toolbarIcon:hover {{background:{'rgba(255,255,255,0.10)' if dark else 'rgba(0,0,0,0.055)'};}}
         QPushButton#toolbarIcon:pressed {{background:{c['pressed']};}}
-        QPushButton:disabled,QPushButton#primary:disabled,QPushButton#secondaryAccent:disabled {{background:{c['well']};color:{c['muted']};border:0;}}
-        QPushButton#nav,QPushButton#settingsNav {{background:transparent;border:0;border-radius:9px;color:{nav_text};text-align:left;padding:6px 10px;}}
-        QPushButton#nav:checked {{background:{c['nav']};border:1px solid {nav_active_rim};color:{c['text']};font-weight:600;}}
-        QPushButton#settingsNav:checked {{background:{c['settingsActive']};border:1px solid {nav_active_rim};color:{c['text']};font-weight:600;}}
+        QPushButton:disabled,QPushButton#primary:disabled,QPushButton#secondaryAccent:disabled {{background:{'rgba(255,255,255,0.04)' if dark else 'rgba(0,0,0,0.025)'};color:{c['muted']};border:1px solid {c['border']};}}
+        QPushButton#toolbarItem:disabled,QPushButton#toolbarIcon:disabled {{background:transparent;color:{c['muted']};border:0;}}
+        QPushButton#nav,QPushButton#settingsNav {{background:transparent;border:0;border-radius:8px;color:{nav_text};text-align:left;padding:6px 10px;font-weight:500;}}
+        QPushButton#nav:checked {{background:{c['nav']};border:1px solid {nav_active_rim};color:{nav_active_text};font-weight:600;}}
+        QPushButton#settingsNav:checked {{background:{c['settingsActive']};border:1px solid {nav_active_rim};color:{nav_active_text};font-weight:600;}}
         QPushButton#nav:hover,QPushButton#settingsNav:hover {{background:{nav_hover};}}
         QPushButton#crumb {{background:transparent;border:0;border-radius:6px;padding:3px 7px;color:{c['muted']};font-weight:500;}}
         QPushButton#crumb:hover {{background:{c['hover']};color:{c['text']};}}
@@ -1399,10 +1412,10 @@ def apply_theme(window):
         QTableView::item:hover,QTableWidget::item:hover {{background:{row_hover};}}
         QHeaderView,QTableCornerButton::section {{background:transparent;border:0;}}
         QHeaderView::section {{background:transparent;color:{c['muted']};padding:6px 10px;border:0;border-bottom:1px solid {c['rowLine']};font-size:{base-.5}pt;font-weight:600;}}
-        QLineEdit,QComboBox {{background:{c['well']};border:1px solid {glass_rim};border-radius:10px;padding:5px 10px;selection-background-color:{c['selected']};selection-color:{c['selectedText']};}}
-        QLineEdit#searchField {{background:{c['well']};border:1px solid {glass_rim};border-radius:15px;padding:4px 12px;}}
+        QLineEdit,QComboBox {{background:{input_bg};border:1px solid {glass_rim};border-radius:8px;padding:5px 10px;selection-background-color:{c['selected']};selection-color:{c['selectedText']};}}
+        QLineEdit#searchField {{background:{input_bg};border:1px solid {glass_rim};border-radius:8px;padding:4px 12px;}}
         QLineEdit:focus,QComboBox:focus,QLineEdit#searchField:focus {{border:1.5px solid {c['accent']};}}
-        QComboBox {{border-radius:15px;padding:5px 28px 5px 12px;min-height:20px;}}
+        QComboBox {{border-radius:8px;padding:5px 28px 5px 12px;min-height:20px;}}
         QComboBox::drop-down {{subcontrol-origin:padding;subcontrol-position:top right;width:24px;border:0;background:transparent;}}
         QComboBox::down-arrow {{image:url("{chevron}");width:13px;height:13px;}}
         QFrame#comboPopup {{background:{c['popup']};border:0;border-radius:10px;}}
@@ -1418,7 +1431,7 @@ def apply_theme(window):
         QPlainTextEdit {{background:{card_bg};color:{c['text']};border:1px solid {c['border']};border-radius:8px;padding:8px;}}
         QTableView::indicator,QTableWidget::indicator {{width:16px;height:16px;border:0;background:transparent;image:none;}}
         QCheckBox {{spacing:8px;padding:4px 0;}}
-        QCheckBox::indicator,QListWidget::indicator {{width:16px;height:16px;border:1px solid {ind_border};border-radius:4.5px;background:transparent;}}
+        QCheckBox::indicator,QListWidget::indicator {{width:15px;height:15px;border:1px solid {ind_border};border-radius:4px;background:{input_bg};}}
         QCheckBox::indicator:hover,QListWidget::indicator:hover {{border-color:{ind_hover};}}
         QCheckBox::indicator:checked,QListWidget::indicator:checked {{background:{c['accent']};border-color:{c['accent']};image:url("{check}");}}
         QCheckBox::indicator:indeterminate,QListWidget::indicator:indeterminate {{background:{c['accent']};border-color:{c['accent']};image:url("{minus}");}}

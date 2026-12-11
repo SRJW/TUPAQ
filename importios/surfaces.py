@@ -75,46 +75,47 @@ class Atmosphere(QWidget):
 
         # Exact Finder & Apple Music Tahoe 26 canvas (`#262627` dark / `#FFFFFF` light) without boxy content borders.
         content_color = QColor('#262627' if self.dark else '#FFFFFF')
-        sidebar_fallback = QColor('#1E1E20' if self.dark else '#F2F2F6')
+        sidebar_fallback = QColor('#1D1E22' if self.dark else '#ECF1F8')
+
+        has_sidebar = bool(self.sidebar_rect and self.sidebar_rect.isValid())
+        sidebar_flush = has_sidebar and self.sidebar_rect.x() <= 1 and self.sidebar_rect.y() <= 1
+        sidebar_r = 0.0 if sidebar_flush else 16.0
 
         cutouts = QPainterPath()
         if self.native_glass and not self.reduced:
-            if self.sidebar_rect and self.sidebar_rect.isValid():
-                cutouts.addRoundedRect(QRectF(self.sidebar_rect), 16, 16)
+            if has_sidebar:
+                if sidebar_r > 0:
+                    cutouts.addRoundedRect(QRectF(self.sidebar_rect), sidebar_r, sidebar_r)
+                else:
+                    cutouts.addRect(QRectF(self.sidebar_rect))
             for rect, radius in self.glass_rects:
                 cutouts.addRoundedRect(QRectF(rect), radius, radius)
 
         full_rect = QRectF(self.rect())
-        if self.native_glass and not self.reduced and sys.platform == 'win32' and self.header_bottom > 0:
-            # Windows 11 Mica warms the top header chrome while keeping the content canvas crisp.
-            header_rect = QRectF(0, 0, self.width(), min(self.height(), self.header_bottom))
-            body_rect = QRectF(0, header_rect.bottom(), self.width(), max(0, self.height() - header_rect.bottom()))
-            win_chrome = QColor(34, 34, 36, 198) if self.dark else QColor(246, 246, 249, 208)
-            hp = QPainterPath()
-            hp.addRect(header_rect)
-            bp = QPainterPath()
-            bp.addRect(body_rect)
-            if not cutouts.isEmpty():
-                hp = hp.subtracted(cutouts)
-                bp = bp.subtracted(cutouts)
-            p.fillPath(hp, win_chrome)
-            p.fillPath(bp, content_color)
-        else:
-            canvas = QPainterPath()
-            canvas.addRect(full_rect)
-            if not cutouts.isEmpty():
-                canvas = canvas.subtracted(cutouts)
-            p.fillPath(canvas, content_color)
+        canvas = QPainterPath()
+        canvas.addRect(full_rect)
+        if not cutouts.isEmpty():
+            canvas = canvas.subtracted(cutouts)
+        p.fillPath(canvas, content_color)
 
-        # Fallback floating sidebar glass capsule when OS backdrop is reduced/offscreen.
-        if not (self.native_glass and not self.reduced) and self.sidebar_rect and self.sidebar_rect.isValid():
+        # Fallback flush sidebar fill when OS native backdrop is reduced or offscreen.
+        if not (self.native_glass and not self.reduced) and has_sidebar:
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(sidebar_fallback)
-            p.drawRoundedRect(QRectF(self.sidebar_rect), 16, 16)
-            edge = QColor(255, 255, 255, 26) if self.dark else QColor(0, 0, 0, 16)
+            if sidebar_r > 0:
+                p.drawRoundedRect(QRectF(self.sidebar_rect), sidebar_r, sidebar_r)
+            else:
+                p.drawRect(QRectF(self.sidebar_rect))
+
+        if has_sidebar:
+            edge = QColor(255, 255, 255, 22) if self.dark else QColor(0, 0, 0, 20)
             p.setPen(QPen(edge, 1.0))
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.drawRoundedRect(QRectF(self.sidebar_rect).adjusted(0.5, 0.5, -0.5, -0.5), 16, 16)
+            if sidebar_flush:
+                x = float(self.sidebar_rect.right()) + 0.5
+                p.drawLine(int(x), 0, int(x), self.height())
+            elif not (self.native_glass and not self.reduced):
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawRoundedRect(QRectF(self.sidebar_rect).adjusted(0.5, 0.5, -0.5, -0.5), sidebar_r, sidebar_r)
 
         p.end()
         return pix

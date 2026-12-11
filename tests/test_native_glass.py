@@ -161,6 +161,8 @@ class NativeGlassTests(unittest.TestCase):
             attrs = [call.args[1] for call in fake_dwm.DwmSetWindowAttribute.call_args_list]
             self.assertEqual(attrs, [
                 native_glass.DWMWA_USE_IMMERSIVE_DARK_MODE,
+                native_glass.DWMWA_USE_HOSTBACKDROPBRUSH,
+                native_glass.DWMWA_CAPTION_COLOR,
                 native_glass.DWMWA_WINDOW_CORNER_PREFERENCE,
                 native_glass.DWMWA_SYSTEMBACKDROP_TYPE,
             ])
@@ -202,14 +204,15 @@ class NativeGlassTests(unittest.TestCase):
             self.assertIn(('void_bool', 200, 'setTitlebarAppearsTransparent:', True), rt.calls)
             self.assertIn(('ptr_ptr', 11, 'appearanceNamed:', 'NSString(NSAppearanceNameDarkAqua)'), rt.calls)
             self.assertIn(('void_ptr', 200, 'setBackgroundColor:', (600, 0.149, 0.149, 0.153, 1.0)), rt.calls)
-            self.assertIn(('void_ptr', 1002, 'setTintColor:', (600, 0.11, 0.11, 0.125, 0.72)), rt.calls)
+            self.assertIn(('void_double', 1002, 'setCornerRadius:', 0.0), rt.calls)
+            self.assertIn(('void_ptr', 1002, 'setTintColor:', (600, 0.11, 0.12, 0.135, 0.64)), rt.calls)
             self.assertIn(('void_ptr', 1003, 'setTintColor:', (600, 0.24, 0.24, 0.255, 0.62)), rt.calls)
 
             # Switching to light mode updates tintColor and window backing in place without recreating panels
             self.assertTrue(ctrl.apply(dark=False, reduced=False, appearance_mode=1))
             self.assertEqual(len([c for c in rt.calls if c[0] == 'ptr_rect']), 3)
             self.assertIn(('void_ptr', 200, 'setBackgroundColor:', (600, 1.0, 1.0, 1.0, 1.0)), rt.calls)
-            self.assertIn(('void_ptr', 1002, 'setTintColor:', (600, 0.95, 0.95, 0.97, 0.72)), rt.calls)
+            self.assertIn(('void_ptr', 1002, 'setTintColor:', (600, 0.93, 0.955, 0.99, 0.44)), rt.calls)
 
             ctrl.clear()
             self.assertFalse(ctrl.active)

@@ -16,11 +16,11 @@ def main():
     if subprocess.run(view, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         with tempfile.TemporaryDirectory() as directory:
             notes = Path(directory)/'notes.md'
-            notes.write_text('''TUPAQ 0.3.0-preview.50: **Adaptación fiel a Finder y Apple Music en macOS Tahoe 26** (y Windows 11 Mica/Acrylic coherente).
+            notes.write_text('''TUPAQ 0.3.0-preview.51: **Refinamiento visual Tahoe 26 (Windows 11 Mica y macOS Liquid Glass) estilo Finder y Apple Music**.
 
-- **Marco nativo intacto y semáforos integrados en la sidebar:** se elimina `NoTitleBarBackgroundHint` y el borrado del respaldo de `NSWindow` (`setOpaque: True` con fondo `#262627` / `#FFFFFF`), conservando las esquinas redondeadas nativas de Tahoe 26 y extendiendo la vista `NSGlassEffectView` de la sidebar detrás de los semáforos con `tintColor` oscuro/claro equilibrado (sin velos plateados ni nubes detrás del texto).
-- **Estilo exacto de Finder y Apple Music:** lienzo continuo `#262627` (oscuro) / `#FFFFFF` (claro) sin recuadro artificial en el contenido, cápsula activa translúcida `#454546` (`rgba(255,255,255,0.14)`) con iconos en azul del sistema (`#0A84FF` / `#007AFF`) y grupos flotantes de barra superior con cristal especular en todas las páginas.
-- Verificado con **310 pruebas automatizadas** (1 omitida dependiente de entorno) y comparación directa frente a capturas reales de Finder y Apple Music en macOS Tahoe 26.
+- **Sidebar integrada de borde a borde (`0 px`) con selección azul del sistema:** se elimina el margen exterior que convertía la barra lateral en una tarjeta flotante gris, adoptando un divisor sutil de `1 px`, selección translúcida azul (`rgba(0,122,255,0.14)` claro / `rgba(10,132,255,0.22)` oscuro), indicador `›` discreto en el pie USB, `NSGlassEffectView` a pantalla completa detrás de los semáforos en macOS 26 y **Mica + `DWMWA_USE_HOSTBACKDROPBRUSH` / `DWMWA_CAPTION_COLOR`** en Windows 11.
+- **Controles ligeros y jerarquía Tahoe 26 sin cajas grises anidadas:** se elimina el recuadro gris alrededor de los controles de *Archivos de apps* y la barra pesada de `Documentos`, sustituyendo los botones grises planos por superficies claras elevadas (`#FFFFFF` con borde sutil en Claro / `rgba(255,255,255,0.085)` en Oscuro), CTA principal azul y botón `Eliminar` suavemente tintado en rojo.
+- **Validado con 310 pruebas automatizadas** (1 omitida dependiente de entorno) y comparación visual directa en Claro y Oscuro.
 
 MP3, WAV, M4A (AAC/ALAC) y AIFF nativos para Música (más conversión opcional de FLAC/OGG/Opus/WMA vía `ffmpeg`); cualquier formato dentro de `/Documents` de apps compatibles. Windows necesita el servicio/controlador USB de Apple. Paquetes sin firma ni notarización. No se distribuyen fuentes ni DLL de Apple o 3uTools.
 ''', encoding='utf-8')
