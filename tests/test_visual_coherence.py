@@ -148,23 +148,23 @@ class VisualCoherenceTests(unittest.TestCase):
         # Unified Tahoe 26 palette: dark mode defaults to #0a84ff accent and #1e1e20 content canvas
         w.theme_choice.setCurrentIndex(2)  # Oscuro
         APP.processEvents()
-        self.assertEqual(w.colors['orange'], '#0a84ff')
-        self.assertEqual(w.colors['bg'], '#262627')
+        self.assertEqual(w.colors['orange'], '#22c98a')
+        self.assertEqual(w.colors['bg'], '#0c1110')
         self.assertTrue(w.scene.dark)
         self.assertEqual(w.toolbar_glass.objectName(), 'toolbarGlassGroup')
         self.assertIn(w.toolbar_glass, w.toolbar_glass_widgets)
         self.assertIn(w.toolbar_utility_glass, w.toolbar_glass_widgets)
         self.assertGreater(len(w.scene.glass_rects), 0)
         self.assertGreaterEqual(w.scene.header_bottom, 50)
-        self.assertEqual(w.sidebar.geometry().left(), 0)
-        self.assertEqual(w.sidebar.geometry().top(), 0)
+        self.assertEqual(w.sidebar.geometry().left(), 14)
+        self.assertEqual(w.sidebar.geometry().top(), 14)
         self.assertLessEqual(w.sidebar.geometry().bottom() + 1, w.height())
 
         # Light mode uses clean white content canvas (#ffffff) and macOS blue (#007aff)
         w.theme_choice.setCurrentIndex(1)  # Claro
         APP.processEvents()
-        self.assertEqual(w.colors['orange'], '#007aff')
-        self.assertEqual(w.colors['bg'], '#ffffff')
+        self.assertEqual(w.colors['orange'], '#0f9d6a')
+        self.assertEqual(w.colors['bg'], '#f4f8f6')
         self.assertFalse(w.scene.dark)
 
         # Scene sidebar cutout syncs when native_glass=True and reduce_transparency=False

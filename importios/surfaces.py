@@ -67,55 +67,46 @@ class Atmosphere(QWidget):
         painter.drawPixmap(0, 0, self.cache)
 
     def _render(self, size):
-        from PySide6.QtGui import QPixmap
+        from PySide6.QtGui import QPixmap, QLinearGradient, QRadialGradient, QBrush
         pix = QPixmap(size)
         pix.fill(Qt.GlobalColor.transparent)
         p = QPainter(pix)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        w, h = float(size.width()), float(size.height())
 
-        # Exact Finder & Apple Music Tahoe 26 canvas (`#262627` dark / `#FFFFFF` light) without boxy content borders.
-        content_color = QColor('#262627' if self.dark else '#FFFFFF')
-        sidebar_fallback = QColor('#1D1E22' if self.dark else '#ECF1F8')
+        # DriverHub-style canvas: deep tinted base with soft emerald glows; every panel floats above it as a card.
+        if self.dark:
+            base_top, base_bottom = QColor('#0d1312'), QColor('#080b0b')
+            glow = QColor(24, 190, 124, 46)
+            glow2 = QColor(24, 190, 124, 24)
+        else:
+            base_top, base_bottom = QColor('#f4f8f6'), QColor('#e9f1ed')
+            glow = QColor(52, 211, 153, 70)
+            glow2 = QColor(110, 231, 183, 42)
+        grad = QLinearGradient(0, 0, 0, h)
+        grad.setColorAt(0.0, base_top)
+        grad.setColorAt(1.0, base_bottom)
+        p.fillRect(QRectF(0, 0, w, h), QBrush(grad))
+        for cx, cy, radius, color in ((w * 0.02, h * 1.02, max(w, h) * 0.62, glow), (w * 0.98, h * -0.05, max(w, h) * 0.5, glow2)):
+            radial = QRadialGradient(cx, cy, radius)
+            transparent = QColor(color)
+            transparent.setAlpha(0)
+            radial.setColorAt(0.0, color)
+            radial.setColorAt(1.0, transparent)
+            p.fillRect(QRectF(0, 0, w, h), QBrush(radial))
 
-        has_sidebar = bool(self.sidebar_rect and self.sidebar_rect.isValid())
-        sidebar_flush = has_sidebar and self.sidebar_rect.x() <= 1 and self.sidebar_rect.y() <= 1
-        sidebar_r = 0.0 if sidebar_flush else 16.0
-
-        cutouts = QPainterPath()
-        if self.native_glass and not self.reduced:
-            if has_sidebar:
-                if sidebar_r > 0:
-                    cutouts.addRoundedRect(QRectF(self.sidebar_rect), sidebar_r, sidebar_r)
-                else:
-                    cutouts.addRect(QRectF(self.sidebar_rect))
-            for rect, radius in self.glass_rects:
-                cutouts.addRoundedRect(QRectF(rect), radius, radius)
-
-        full_rect = QRectF(self.rect())
-        canvas = QPainterPath()
-        canvas.addRect(full_rect)
-        if not cutouts.isEmpty():
-            canvas = canvas.subtracted(cutouts)
-        p.fillPath(canvas, content_color)
-
-        # Fallback flush sidebar fill when OS native backdrop is reduced or offscreen.
-        if not (self.native_glass and not self.reduced) and has_sidebar:
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(sidebar_fallback)
-            if sidebar_r > 0:
-                p.drawRoundedRect(QRectF(self.sidebar_rect), sidebar_r, sidebar_r)
-            else:
-                p.drawRect(QRectF(self.sidebar_rect))
-
-        if has_sidebar:
-            edge = QColor(255, 255, 255, 22) if self.dark else QColor(0, 0, 0, 20)
+        if self.sidebar_rect and self.sidebar_rect.isValid():
+            rect = QRectF(self.sidebar_rect)
+            card = QColor(255, 255, 255, 12) if self.dark else QColor(255, 255, 255, 170)
+            edge = QColor(255, 255, 255, 26) if self.dark else QColor(0, 0, 0, 20)
+            if self.dark:
+                backing = QColor(16, 22, 21)
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(backing)
+                p.drawRoundedRect(rect, 22, 22)
             p.setPen(QPen(edge, 1.0))
-            if sidebar_flush:
-                x = float(self.sidebar_rect.right()) + 0.5
-                p.drawLine(int(x), 0, int(x), self.height())
-            elif not (self.native_glass and not self.reduced):
-                p.setBrush(Qt.BrushStyle.NoBrush)
-                p.drawRoundedRect(QRectF(self.sidebar_rect).adjusted(0.5, 0.5, -0.5, -0.5), sidebar_r, sidebar_r)
+            p.setBrush(card)
+            p.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), 22, 22)
 
         p.end()
         return pix

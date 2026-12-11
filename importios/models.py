@@ -77,7 +77,7 @@ class SelectionDelegate(QStyledItemDelegate):
         dark=bool(option.widget and option.widget.property('darkTheme'))
         hovered=bool(option.state & QStyle.StateFlag.State_MouseOver)
         selected=bool(option.state & QStyle.StateFlag.State_Selected)
-        accent=QColor('#0a84ff' if dark else '#007aff')
+        accent=QColor('#22c98a' if dark else '#0f9d6a')
         fg=QColor('#ffffff')
         painter.save();painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if option.checkState==Qt.CheckState.Unchecked:
@@ -125,7 +125,7 @@ class FormatBadgeDelegate(QStyledItemDelegate):
         if selected:
             bg,border,fg=QColor(255,255,255,44),QColor(255,255,255,110),QColor('#ffffff')
         elif 'ALAC' in upper:
-            bg,border,fg=(QColor(10,132,255,28),QColor(10,132,255,68),QColor('#7ec2ff')) if dark else (QColor(0,122,255,18),QColor(0,122,255,54),QColor('#005ec4'))
+            bg,border,fg=(QColor(34,201,138,30),QColor(34,201,138,80),QColor('#6ee7b7')) if dark else (QColor(15,157,106,20),QColor(15,157,106,60),QColor('#087a52'))
         elif 'WAV' in upper or 'AIFF' in upper:
             bg,border,fg=(QColor(48,209,88,24),QColor(48,209,88,60),QColor('#82eba0')) if dark else (QColor(40,205,65,20),QColor(34,158,56,50),QColor('#146c2e'))
         elif 'M4P' in upper or 'PROTEGIDO' in upper:
@@ -167,7 +167,7 @@ class StatusBadgeDelegate(QStyledItemDelegate):
         elif 'convert' in lower or 'enviada' in lower or 'sent' in lower:
             bg,border,fg=(QColor(48,209,88,24),QColor(48,209,88,60),QColor('#82eba0')) if dark else (QColor(40,205,65,20),QColor(34,158,56,50),QColor('#146c2e'))
         elif 'enviando' in lower or 'sending' in lower:
-            bg,border,fg=(QColor(10,132,255,28),QColor(10,132,255,68),QColor('#7ec2ff')) if dark else (QColor(0,122,255,18),QColor(0,122,255,54),QColor('#005ec4'))
+            bg,border,fg=(QColor(34,201,138,30),QColor(34,201,138,80),QColor('#6ee7b7')) if dark else (QColor(15,157,106,20),QColor(15,157,106,60),QColor('#087a52'))
         else:
             bg,border,fg=(QColor(255,255,255,16),QColor(255,255,255,34),QColor('#d8d8de')) if dark else (QColor(120,120,128,18),QColor(120,120,128,36),QColor('#48484a'))
         font=option.font;font.setPointSizeF(max(8.0,font.pointSizeF()-.7));font.setWeight(font.Weight.Medium)

@@ -110,6 +110,8 @@ EN = {
  'Local · USB': 'Local · USB',
  'Apariencia': 'Appearance',
  'Sistema': 'System',
+ 'Música': 'Music',
+ 'Herramientas': 'Tools',
  'Claro': 'Light',
  'Oscuro': 'Dark',
  'Nocturno': 'Night',

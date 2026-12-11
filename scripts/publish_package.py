@@ -16,7 +16,7 @@ def main():
     if subprocess.run(view, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         with tempfile.TemporaryDirectory() as directory:
             notes = Path(directory)/'notes.md'
-            notes.write_text('''TUPAQ 0.3.0-preview.52: **Miniaturas en Archivos de apps y detección local opcional de SF Pro en Windows**.
+            notes.write_text('''TUPAQ 0.3.0-preview.53: **Nuevo estilo visual: tarjetas flotantes, acento esmeralda y superficies sólidas idénticas en Windows y macOS**.
 
 - **Miniaturas en *Archivos de apps*:** vista previa en miniatura (`28 × 28 px` con esquinas redondeadas) para imágenes (`.png`, `.jpg`, `.jpeg`, `.webp`, `.bmp`, `.gif`, `.tiff`, `.heic`, hasta 8 MB) y carátulas incrustadas de audio (`.m4a`/`.alac`, `.mp3`, `.flac`, `.aiff`) mediante lectura acotada por USB (`house_arrest` / AFC) sin descargar archivos completos ni interferir con la detección de códecs o transferencias.
 - **Tipografía SF Pro opcional en Windows (sin redistribuir archivos):** si el usuario tiene instalada localmente `SF Pro` (`SF Pro Text` / `SF Pro Display`) en Windows, TUPAQ la prioriza automáticamente para máxima coherencia estética con macOS Tahoe 26, manteniendo `Segoe UI Variable Text` como respaldo predeterminado.

@@ -69,7 +69,7 @@ class MotionButton(QPushButton):
     """Push button relying on native Tahoe QSS states with subtle, non-overlapping hover feedback."""
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.tone = QColor('#007aff')
+        self.tone = QColor('#0f9d6a')
         self.hover = 0.0
         self.hover_animation = animation(self, 110, self.set_hover)
 

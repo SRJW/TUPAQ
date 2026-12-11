@@ -56,7 +56,7 @@ def _dwmapi():
         return None
 
 
-def apply_windows_glass(window: QWidget, *, dark: bool, reduced: bool = False) -> bool:
+def apply_windows_glass(window: QWidget, *, dark: bool, reduced: bool = False, caption: int | None = None) -> bool:
     """Apply Windows 11 Mica base backdrop to the main window (never full-window Acrylic)."""
     if sys.platform != 'win32' or _is_offscreen_platform() or not window.isVisible():
         return False
@@ -71,7 +71,7 @@ def apply_windows_glass(window: QWidget, *, dark: bool, reduced: bool = False) -
         dwm.DwmSetWindowAttribute(c_void_p(hwnd), DWMWA_USE_IMMERSIVE_DARK_MODE, ctypes.byref(dark_val), ctypes.sizeof(dark_val))
         host_backdrop = c_int(0 if reduced else 1)
         dwm.DwmSetWindowAttribute(c_void_p(hwnd), DWMWA_USE_HOSTBACKDROPBRUSH, ctypes.byref(host_backdrop), ctypes.sizeof(host_backdrop))
-        caption_default = c_int(-1)  # 0xFFFFFFFF (DWMWA_COLOR_DEFAULT)
+        caption_default = c_int(-1 if caption is None else caption)  # default 0xFFFFFFFF or a COLORREF (0x00BBGGRR)
         dwm.DwmSetWindowAttribute(c_void_p(hwnd), DWMWA_CAPTION_COLOR, ctypes.byref(caption_default), ctypes.sizeof(caption_default))
         corner = c_int(DWMWCP_ROUND)
         dwm.DwmSetWindowAttribute(c_void_p(hwnd), DWMWA_WINDOW_CORNER_PREFERENCE, ctypes.byref(corner), ctypes.sizeof(corner))
@@ -314,7 +314,7 @@ class NativeGlassController:
                 return None
         return self._rt
 
-    def apply(self, *, dark: bool, reduced: bool = False, appearance_mode: int = 2) -> bool:
+    def apply(self, *, dark: bool, reduced: bool = False, appearance_mode: int = 2, caption: int | None = None) -> bool:
         """Apply native OS backdrop materials. Content tables stay crisp and clean."""
         self.dark = dark
         self.reduced = reduced
@@ -323,7 +323,7 @@ class NativeGlassController:
             return False
 
         if sys.platform == 'win32':
-            self.active = apply_windows_glass(self.window, dark=dark, reduced=reduced)
+            self.active = apply_windows_glass(self.window, dark=dark, reduced=reduced, caption=caption)
             return self.active
 
         if sys.platform == 'darwin':
