@@ -59,6 +59,7 @@ def page(title, description=None):
     header.addWidget(heading)
     header.addStretch()
     layout.addLayout(header)
+    layout.addSpacing(8)
     if description:
         layout.addWidget(text_label(description, 'muted', True))
     return value, layout, header, heading
@@ -112,6 +113,8 @@ def theme_thumbnail(mode, style='tahoe'):
 
 
 def build(window):
+    if sys.platform == 'darwin':
+        window.setWindowFlag(Qt.WindowType.NoTitleBarBackgroundHint, True)
     window.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
     from .native_glass import NativeGlassController
     window.native_glass = NativeGlassController(window)
@@ -128,7 +131,7 @@ def build(window):
     outer = QHBoxLayout()
     window.top_layout = outer
     outer.setSpacing(0)
-    outer.setContentsMargins(8, 8, 0, 8)
+    outer.setContentsMargins(10, 10, 0, 10)
     shell.addLayout(outer, 1)
 
     sidebar = QFrame()
@@ -137,7 +140,7 @@ def build(window):
     window.sidebar = sidebar
     side = QVBoxLayout(sidebar)
     window.sidebar_layout = side
-    side.setContentsMargins(12, 38 if sys.platform == 'darwin' else 18, 12, 14)
+    side.setContentsMargins(12, 46 if sys.platform == 'darwin' else 18, 12, 14)
     side.setSpacing(4)
 
     brand_row = QHBoxLayout()
@@ -184,6 +187,7 @@ def build(window):
     outer.addWidget(sidebar)
 
     content_col = QVBoxLayout()
+    window.content_column = content_col
     content_col.setContentsMargins(0, 0, 0, 0)
     content_col.setSpacing(0)
     window.update_banner = QFrame()
@@ -232,14 +236,21 @@ def build(window):
 
     window.device_button = button('', 'phone', window.check_device)
     window.device_button.setObjectName('toolbarIcon')
-    window.device_button.setFixedSize(30, 30)
+    window.device_button.setFixedSize(28, 28)
     window.device_button.setToolTip(tr('Comprobar USB'))
     window.library_button = button('', 'refresh', window.load_library)
     window.library_button.setObjectName('toolbarIcon')
-    window.library_button.setFixedSize(30, 30)
+    window.library_button.setFixedSize(28, 28)
     window.library_button.setToolTip(tr('Volver a leer la biblioteca y comprobar sus archivos'))
-    toolbar.insertWidget(2, window.device_button, 0, Qt.AlignmentFlag.AlignVCenter)
-    toolbar.insertWidget(3, window.library_button, 0, Qt.AlignmentFlag.AlignVCenter)
+    window.toolbar_utility_glass = QFrame()
+    window.toolbar_utility_glass.setObjectName('toolbarGlassGroup')
+    utility_layout = QHBoxLayout(window.toolbar_utility_glass)
+    utility_layout.setContentsMargins(4, 2, 4, 2)
+    utility_layout.setSpacing(2)
+    utility_layout.addWidget(window.device_button)
+    utility_layout.addWidget(window.library_button)
+    window.toolbar_glass_widgets.append(window.toolbar_utility_glass)
+    toolbar.insertWidget(2, window.toolbar_utility_glass, 0, Qt.AlignmentFlag.AlignVCenter)
 
     window.choose = button('Añadir canciones', 'plus', window.choose_files)
     window.choose.setObjectName('primary')
@@ -298,7 +309,7 @@ def build(window):
     window.search.setObjectName('searchField')
     window.search.setPlaceholderText(tr('Buscar canción, artista o álbum'))
     window.search.setClearButtonEnabled(True)
-    window.search.setMinimumHeight(30)
+    window.search.setMinimumHeight(32)
     window.search_icon_action = window.search.addAction(line_icon('search', '#6e6e73', 14), _QtLineEdit.ActionPosition.LeadingPosition)
     explore_row.addWidget(window.search, 1)
 
@@ -878,7 +889,7 @@ def build(window):
     window.app_search.setObjectName('searchField')
     window.app_search.setPlaceholderText(tr('Buscar archivo o carpeta en esta ruta…'))
     window.app_search.setClearButtonEnabled(True)
-    window.app_search.setMinimumHeight(30)
+    window.app_search.setMinimumHeight(32)
     window.app_search_icon_action = window.app_search.addAction(line_icon('search', '#6e6e73', 14), _QtLineEdit.ActionPosition.LeadingPosition)
     filter_row.addWidget(window.app_search, 1)
     window.app_format_filter = QComboBox()
@@ -1048,7 +1059,7 @@ def build(window):
     activity.setObjectName('activityBar')
     window.activity_bar = activity
     activity_layout = QHBoxLayout(activity)
-    activity_layout.setContentsMargins(20, 6, 20, 6)
+    activity_layout.setContentsMargins(22, 6, 22, 6)
     activity_layout.setSpacing(12)
     window.status = text_label('Sin canciones para importar.', 'muted', True)
     activity_layout.addWidget(window.status, 1)
@@ -1064,7 +1075,7 @@ def build(window):
     window.cancel_transfer_button = button('Cancelar', 'close', window.cancel_transfer)
     window.cancel_transfer_button.hide()
     activity_layout.addWidget(window.cancel_transfer_button)
-    shell.addWidget(activity)
+    window.content_column.addWidget(activity)
 
     window.errors = QListWidget()
     window.errors.setMaximumHeight(80)
@@ -1246,8 +1257,8 @@ def apply_theme(window):
     window.setPalette(palette)
 
     if hasattr(window, 'top_layout') and hasattr(window, 'sidebar_layout'):
-        window.top_layout.setContentsMargins(8, 8, 0, 8)
-        window.sidebar_layout.setContentsMargins(12, 38 if sys.platform == 'darwin' else 18, 12, 14)
+        window.top_layout.setContentsMargins(10, 10, 0, 10)
+        window.sidebar_layout.setContentsMargins(12, 46 if sys.platform == 'darwin' else 18, 12, 14)
 
     native_active = False
     if hasattr(window, 'native_glass'):
@@ -1255,50 +1266,60 @@ def apply_theme(window):
 
     window.scene.set_reduced(reduced)
     window.scene.set_scene(dark, 3, native_glass=native_active)
-    if hasattr(window, 'sidebar'):
-        window.scene.set_sidebar_rect(window.sidebar.geometry())
+    sync_glass_surfaces(window)
 
     from .typography import css_family
     app = QApplication.instance()
     family = css_family(getattr(app, 'typography_family', app.font().family()))
     base = app.font().pointSizeF()
 
-    mac_glass = native_active and sys.platform == 'darwin'
-    side_bg = 'transparent' if (native_active and not reduced) else c['side']
-    toolbar_glass_bg = 'transparent' if (mac_glass and not reduced) else c['surfaceGlass']
-    toolbar_glass_border = '0' if (mac_glass and not reduced) else f"1px solid {c['border']}"
+    side_bg = 'transparent'
+    if native_active and not reduced:
+        toolbar_glass_bg = 'rgba(255,255,255,0.065)' if dark else 'rgba(255,255,255,0.44)'
+        toolbar_glass_border = '1px solid rgba(255,255,255,0.14)' if dark else '1px solid rgba(0,0,0,0.08)'
+    else:
+        toolbar_glass_bg = c['surfaceGlass']
+        toolbar_glass_border = f"1px solid {'rgba(255,255,255,0.10)' if dark else 'rgba(0,0,0,0.08)'}"
+
+    glass_rim = 'rgba(255,255,255,0.10)' if dark else 'rgba(0,0,0,0.075)'
+    primary_rim = 'rgba(255,255,255,0.20)' if dark else 'rgba(0,0,0,0.08)'
+    thumb_rim = 'rgba(255,255,255,0.12)' if dark else 'rgba(0,0,0,0.08)'
+    nav_text = '#ebebf0' if dark else '#1d1d1f'
+    nav_hover = 'rgba(255,255,255,0.09)' if dark else 'rgba(0,0,0,0.055)'
+    row_hover = 'rgba(255,255,255,0.055)' if dark else 'rgba(0,0,0,0.032)'
+    card_bg = 'rgba(255,255,255,0.035)' if dark else '#f7f7fa'
     check = (Path(__file__).with_name('assets') / 'check-light.svg').as_posix()
     minus = (Path(__file__).with_name('assets') / 'minus-light.svg').as_posix()
     chevron = (Path(__file__).with_name('assets') / ('chevron-dark.svg' if dark else 'chevron-light.svg')).as_posix()
     ind_border = 'rgba(255,255,255,0.30)' if dark else 'rgba(0,0,0,0.22)'
     ind_hover = 'rgba(255,255,255,0.52)' if dark else 'rgba(0,0,0,0.42)'
     banner_bg = c['bannerBg']
-    drop_bg = c['card']
+    drop_bg = card_bg
     drop_border = c['border']
 
     window.setStyleSheet(f'''
         QWidget {{color:{c['text']};font-family:"{family}";font-size:{base}pt;}}
         QWidget#shell,QStackedWidget {{background:transparent;}}
-        QFrame#sidebar {{background:{side_bg};border:0;border-radius:14px;}}
+        QFrame#sidebar {{background:{side_bg};border:0;border-radius:16px;}}
         QFrame#sidebarFooter {{background:transparent;border:0;}}
         QWidget#workspace {{background:transparent;}}
         QFrame#libraryCard {{background:transparent;border:0;}}
-        QFrame#tableCard {{background:{c['card']};border:1px solid {c['border']};border-radius:12px;}}
-        QFrame#devicePill {{background:{c['well']};border:0;border-radius:13px;}}
+        QFrame#tableCard {{background:{card_bg};border:1px solid {c['border']};border-radius:12px;}}
+        QFrame#devicePill {{background:{c['well']};border:1px solid {glass_rim};border-radius:14px;}}
         QFrame#toolbarGlassGroup {{background:{toolbar_glass_bg};border:{toolbar_glass_border};border-radius:16px;}}
         QFrame#settingsMenu {{background:transparent;border:0;}}
-        QFrame#pathBar {{background:{c['well']};border:0;border-radius:8px;}}
+        QFrame#pathBar {{background:{c['well']};border:1px solid {c['border']};border-radius:10px;}}
         QFrame#updateBanner {{background:{banner_bg};border:1px solid {c['accent']};border-radius:10px;margin:12px 22px 0 22px;}}
-        QFrame#segmentBar {{background:{c['well']};border:0;border-radius:15px;}}
-        QPushButton#segment {{background:transparent;border:0;border-radius:12px;padding:3px 12px;color:{c['muted']};font-weight:500;}}
+        QFrame#segmentBar {{background:{c['well']};border:1px solid {glass_rim};border-radius:16px;}}
+        QPushButton#segment {{background:transparent;border:0;border-radius:12px;padding:3px 13px;color:{c['muted']};font-weight:500;}}
         QPushButton#segment:hover {{color:{c['text']};}}
-        QPushButton#segment:checked {{background:{c['segActive']};color:{c['text']};font-weight:600;}}
+        QPushButton#segment:checked {{background:{c['segActive']};border:1px solid {thumb_rim};color:{c['text']};font-weight:600;}}
         QListWidget#collectionGrid {{background:transparent;border:0;padding:4px;outline:0;}}
-        QListWidget#collectionGrid::item {{background:{c['card']};border:1px solid {c['border']};border-radius:10px;padding:8px;}}
+        QListWidget#collectionGrid::item {{background:{card_bg};border:1px solid {c['border']};border-radius:10px;padding:8px;}}
         QListWidget#collectionGrid::item:selected {{background:{c['selected']};color:{c['selectedText']};border-color:{c['accent']};}}
         QScrollArea#settingsScroll,QScrollArea#settingsScroll > QWidget {{background:transparent;border:0;}}
         QLabel#brand {{font-size:{base+1}pt;font-weight:700;letter-spacing:-0.2px;}}
-        QLabel#title {{font-size:{base+7}pt;font-weight:600;letter-spacing:-0.3px;}}
+        QLabel#title {{font-size:{base+7}pt;font-weight:600;letter-spacing:-0.35px;}}
         QLabel#cardTitle {{font-size:{base+1}pt;font-weight:600;}}
         QLabel#deviceName {{font-size:{base+2}pt;font-weight:600;}}
         QLabel#devicePillName {{font-weight:600;}}
@@ -1314,42 +1335,44 @@ def apply_theme(window):
         QLabel#connectionDot[connected="true"] {{color:{c['battery']};}}
         QLabel#statusPill {{background:{c['well']};border:0;border-radius:11px;padding:4px 11px;font-size:{base-.5}pt;font-weight:600;}}
         QLabel#statusPill[connected="true"] {{background:{'rgba(48,209,88,0.18)' if dark else 'rgba(40,205,65,0.15)'};color:{'#6ee794' if dark else '#157232'};}}
-        QPushButton {{background:{c['button']};border:0;border-radius:8px;padding:5px 12px;font-weight:500;}}
+        QPushButton {{background:{c['button']};border:1px solid {glass_rim};border-radius:9px;padding:5px 12px;font-weight:500;}}
         QPushButton:hover {{background:{c['hover']};}}
         QPushButton:pressed {{background:{c['pressed']};}}
-        QPushButton:focus {{border:2px solid {c['accent']};}}
-        QPushButton#primary {{background:{c['accent']};color:{c['primaryText']};font-weight:600;border:0;border-radius:16px;padding:6px 14px;}}
+        QPushButton:focus {{border:1.5px solid {c['accent']};}}
+        QPushButton#primary {{background:{c['accent']};color:{c['primaryText']};font-weight:600;border:1px solid {primary_rim};border-radius:16px;padding:6px 15px;}}
         QPushButton#primary:hover {{background:{c['accentHover']};}}
-        QPushButton#secondaryAccent {{background:{c['button']};color:{c['accent']};font-weight:600;border:0;border-radius:8px;}}
+        QPushButton#secondaryAccent {{background:{c['button']};color:{c['accent']};font-weight:600;border:1px solid {glass_rim};border-radius:9px;}}
         QPushButton#secondaryAccent:hover {{background:{c['hover']};}}
         QPushButton#destructive {{color:{c['destructive']};}}
         QPushButton#toolbarItem {{background:transparent;border:0;border-radius:13px;padding:4px 11px;font-weight:500;}}
         QPushButton#toolbarItem:hover {{background:{c['hover']};}}
+        QPushButton#toolbarItem:pressed {{background:{c['pressed']};}}
         QPushButton#toolbarItem:checked {{background:{c['accent']};color:#ffffff;font-weight:600;}}
-        QPushButton#toolbarIcon {{background:transparent;border:0;border-radius:15px;padding:4px;}}
+        QPushButton#toolbarIcon {{background:transparent;border:0;border-radius:14px;padding:4px;}}
         QPushButton#toolbarIcon:hover {{background:{c['hover']};}}
-        QPushButton:disabled,QPushButton#primary:disabled {{background:{c['well']};color:{c['muted']};border:0;}}
-        QPushButton#nav,QPushButton#settingsNav {{background:transparent;border:0;border-radius:8px;text-align:left;padding:6px 10px;}}
+        QPushButton#toolbarIcon:pressed {{background:{c['pressed']};}}
+        QPushButton:disabled,QPushButton#primary:disabled,QPushButton#secondaryAccent:disabled {{background:{c['well']};color:{c['muted']};border:0;}}
+        QPushButton#nav,QPushButton#settingsNav {{background:transparent;border:0;border-radius:9px;color:{nav_text};text-align:left;padding:6px 10px;}}
         QPushButton#nav:checked {{background:{c['nav']};color:#ffffff;font-weight:600;}}
         QPushButton#settingsNav:checked {{background:{c['settingsActive']};color:{c['accent'] if not dark else '#ffffff'};font-weight:600;}}
-        QPushButton#nav:hover,QPushButton#settingsNav:hover {{background:{c['hover']};}}
+        QPushButton#nav:hover,QPushButton#settingsNav:hover {{background:{nav_hover};}}
         QPushButton#crumb {{background:transparent;border:0;border-radius:6px;padding:3px 7px;color:{c['muted']};font-weight:500;}}
         QPushButton#crumb:hover {{background:{c['hover']};color:{c['text']};}}
         QPushButton#crumb[current="true"] {{color:{c['text']};font-weight:600;}}
         QPushButton[themeCard="true"] {{background:{c['bg']};border:1px solid {c['border']};border-radius:10px;padding:0;}}
         QPushButton[themeCard="true"]:checked {{border:2px solid {c['accent']};}}
-        QLabel#formatChip {{background:{c['well']};border:0;border-radius:6px;padding:4px 8px;min-width:48px;font-size:{base-1}pt;font-weight:600;}}
+        QLabel#formatChip {{background:{c['well']};border:1px solid {glass_rim};border-radius:6px;padding:4px 8px;min-width:48px;font-size:{base-1}pt;font-weight:600;}}
         QFrame#importDrop {{background:{drop_bg};border:1px dashed {drop_border};border-radius:12px;}}
         QTableView,QTableWidget {{background:transparent;alternate-background-color:{c['alternate']};border:0;border-radius:8px;selection-background-color:{c['selected']};selection-color:{c['selectedText']};outline:0;}}
         QTableView::item,QTableWidget::item {{padding:4px 10px;border:0;}}
         QTableView::item:selected,QTableWidget::item:selected {{background:{c['selected']};color:{c['selectedText']};}}
-        QTableView::item:hover,QTableWidget::item:hover {{background:{c['hover']};}}
+        QTableView::item:hover,QTableWidget::item:hover {{background:{row_hover};}}
         QHeaderView,QTableCornerButton::section {{background:transparent;border:0;}}
-        QHeaderView::section {{background:transparent;color:{c['muted']};padding:6px 10px;border:0;border-bottom:1px solid {c['border']};font-size:{base-.5}pt;font-weight:600;}}
-        QLineEdit,QComboBox {{background:{c['well']};border:0;border-radius:8px;padding:5px 10px;selection-background-color:{c['selected']};selection-color:{c['selectedText']};}}
-        QLineEdit#searchField {{background:{c['well']};border:0;border-radius:15px;padding:5px 12px;}}
-        QLineEdit:focus,QComboBox:focus,QLineEdit#searchField:focus {{border:2px solid {c['accent']};}}
-        QComboBox {{padding-right:26px;min-height:20px;}}
+        QHeaderView::section {{background:transparent;color:{c['muted']};padding:6px 10px;border:0;border-bottom:1px solid {c['rowLine']};font-size:{base-.5}pt;font-weight:600;}}
+        QLineEdit,QComboBox {{background:{c['well']};border:1px solid {glass_rim};border-radius:10px;padding:5px 10px;selection-background-color:{c['selected']};selection-color:{c['selectedText']};}}
+        QLineEdit#searchField {{background:{c['well']};border:1px solid {glass_rim};border-radius:15px;padding:4px 12px;}}
+        QLineEdit:focus,QComboBox:focus,QLineEdit#searchField:focus {{border:1.5px solid {c['accent']};}}
+        QComboBox {{border-radius:15px;padding:5px 28px 5px 12px;min-height:20px;}}
         QComboBox::drop-down {{subcontrol-origin:padding;subcontrol-position:top right;width:24px;border:0;background:transparent;}}
         QComboBox::down-arrow {{image:url("{chevron}");width:13px;height:13px;}}
         QFrame#comboPopup {{background:{c['popup']};border:0;border-radius:10px;}}
@@ -1362,26 +1385,26 @@ def apply_theme(window):
         QMenu::item {{padding:6px 16px;border-radius:6px;}}
         QMenu::item:selected {{background:{c['selected']};color:{c['selectedText']};}}
         QToolTip {{background:{c['popup']};color:{c['text']};border:1px solid {c['border']};padding:6px;border-radius:8px;}}
-        QPlainTextEdit {{background:{c['card']};color:{c['text']};border:1px solid {c['border']};border-radius:8px;padding:8px;}}
+        QPlainTextEdit {{background:{card_bg};color:{c['text']};border:1px solid {c['border']};border-radius:8px;padding:8px;}}
         QTableView::indicator,QTableWidget::indicator {{width:16px;height:16px;border:0;background:transparent;image:none;}}
         QCheckBox {{spacing:8px;padding:4px 0;}}
         QCheckBox::indicator,QListWidget::indicator {{width:16px;height:16px;border:1px solid {ind_border};border-radius:4.5px;background:transparent;}}
         QCheckBox::indicator:hover,QListWidget::indicator:hover {{border-color:{ind_hover};}}
         QCheckBox::indicator:checked,QListWidget::indicator:checked {{background:{c['accent']};border-color:{c['accent']};image:url("{check}");}}
         QCheckBox::indicator:indeterminate,QListWidget::indicator:indeterminate {{background:{c['accent']};border-color:{c['accent']};image:url("{minus}");}}
-        QFrame#activityBar {{background:transparent;border:0;border-top:1px solid {c['border']};}}
+        QFrame#activityBar {{background:transparent;border:0;border-top:1px solid {c['rowLine']};margin:0 10px;}}
         QProgressBar {{background:{c['well']};border:0;border-radius:3px;}}
         QProgressBar::chunk {{background:{c['accent']};border-radius:3px;}}
         QProgressBar#batteryBar::chunk {{background:{c['battery']};border-radius:3px;}}
-        QFrame#hero,QFrame#propertiesCard {{background:{c['card']};border:1px solid {c['border']};border-radius:12px;}}
+        QFrame#hero,QFrame#propertiesCard {{background:{card_bg};border:1px solid {c['border']};border-radius:12px;}}
         QLabel#inspectorTitle {{font-size:{base+5}pt;font-weight:600;}}
         QLabel#cover {{background:{c['well']};border-radius:12px;font-size:32pt;}}
         QScrollArea#inspector,QScrollArea#inspector > QWidget > QWidget {{background:{c['bg']};border:0;}}
-        QFrame#emptyState {{background:{c['card']};border:1px solid {c['border']};border-radius:12px;}}
+        QFrame#emptyState {{background:transparent;border:0;}}
         QLabel#emptyTitle {{font-size:{base+3}pt;font-weight:600;}}
-        QLabel#emptySymbol {{font-size:26pt;color:{c['accent']};}}
+        QLabel#emptySymbol {{font-size:28pt;color:{c['accent']};}}
         QFrame#dropVeil {{background:{c['bg']};border:2px dashed {c['accent']};border-radius:14px;}}
-        QListWidget {{background:{c['card']};border:1px solid {c['border']};border-radius:8px;}}
+        QListWidget {{background:{card_bg};border:1px solid {c['border']};border-radius:8px;}}
         QScrollBar:vertical {{background:transparent;width:8px;margin:0;}}
         QScrollBar::handle:vertical {{background:{'rgba(255,255,255,0.22)' if dark else 'rgba(0,0,0,0.18)'};min-height:28px;border-radius:4px;}}
         QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {{height:0;}}
@@ -1460,6 +1483,31 @@ def apply_theme(window):
     window.paint_transfer_stages()
 
 
+def sync_glass_surfaces(window):
+    scene = getattr(window, 'scene', None)
+    if scene is None:
+        return
+    if hasattr(window, 'sidebar'):
+        scene.set_sidebar_rect(window.sidebar.geometry())
+    from PySide6.QtCore import QPoint, QRect
+    glass_rects = []
+    for widget in getattr(window, 'toolbar_glass_widgets', ()):
+        if widget.isVisible() and widget.width() > 4 and widget.height() > 4:
+            pos = widget.mapTo(scene, QPoint(0, 0))
+            glass_rects.append((QRect(pos.x(), pos.y(), widget.width(), widget.height()), 16.0))
+    scene.set_glass_rects(glass_rects)
+    header_bottom = 60
+    if hasattr(window, 'pages') and window.pages.currentWidget() is not None:
+        heading = window.pages.currentWidget().findChild(QLabel, 'title')
+        if heading is not None and heading.height() > 0:
+            header_bottom = heading.mapTo(scene, QPoint(0, heading.height())).y() + 10
+    if hasattr(window, 'update_banner') and window.update_banner.isVisible():
+        header_bottom = max(header_bottom, window.update_banner.mapTo(scene, QPoint(0, window.update_banner.height())).y() + 10)
+    scene.set_header_bottom(header_bottom)
+    if hasattr(window, 'native_glass'):
+        window.native_glass.sync_geometry()
+
+
 def fit_controls(window):
     for control in window.findChildren(QPushButton):
         if not control.text() or control.objectName() in ('crumb', 'segment'):
@@ -1476,8 +1524,7 @@ def fit_controls(window):
             seg.setMinimumWidth(QFontMetrics(font).horizontalAdvance(seg.text()) + 24)
     window.sidebar.setFixedWidth(max(196, max(nav.minimumWidth() for nav in window.nav_buttons) + 28))
     window.settings_menu.setFixedWidth(max(182, max(nav.minimumWidth() for nav in window.settings_buttons) + 22))
-    if hasattr(window, 'scene') and hasattr(window, 'sidebar'):
-        window.scene.set_sidebar_rect(window.sidebar.geometry())
+    sync_glass_surfaces(window)
     if hasattr(window, 'formats_card') and hasattr(window, 'queue_summary_card'):
         title_font = QFont(window.font())
         title_font.setPointSizeF(window.font().pointSizeF() + 1)

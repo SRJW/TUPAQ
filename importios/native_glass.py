@@ -227,6 +227,7 @@ def _create_macos_glass_view(
     style: int = 0,
     interactive: bool = False,
     variant: int | None = None,
+    tint_rgba: tuple[float, float, float, float] | None = None,
     material: int = _NS_VISUAL_EFFECT_MATERIAL_SIDEBAR,
     blending: int = _NS_VISUAL_EFFECT_BLENDING_BEHIND_WINDOW,
 ) -> int | None:
@@ -245,7 +246,8 @@ def _create_macos_glass_view(
             if variant is not None and rt.responds(glass, 'set_variant:'):
                 rt._void_int64(glass, rt.sel('set_variant:'), int(variant))
             if rt.responds(glass, 'setTintColor:'):
-                rt._void_ptr(glass, rt.sel('setTintColor:'), None)
+                tint = rt.nscolor(*tint_rgba) if tint_rgba else None
+                rt._void_ptr(glass, rt.sel('setTintColor:'), tint)
             rt._void_bool(glass, rt.sel('setWantsLayer:'), True)
             return glass
 
@@ -378,6 +380,9 @@ class NativeGlassController:
                     self._glass_container = glass_container
             target_parent = self._glass_container or host_parent
 
+            sidebar_tint = (0.10, 0.10, 0.12, 0.30) if dark else (0.98, 0.98, 1.0, 0.22)
+            toolbar_tint = (0.16, 0.16, 0.19, 0.26) if dark else (1.0, 1.0, 1.0, 0.28)
+
             if not self._panel_views:
                 specs = []
                 if hasattr(self.window, 'sidebar'):
@@ -385,20 +390,20 @@ class NativeGlassController:
                         self.window.sidebar,
                         16.0,
                         False,
-                        16,
+                        sidebar_tint,
                         _NS_VISUAL_EFFECT_MATERIAL_SIDEBAR,
                         _NS_VISUAL_EFFECT_BLENDING_BEHIND_WINDOW,
                     ))
                 for widget in getattr(self.window, 'toolbar_glass_widgets', ()):
                     specs.append((
                         widget,
-                        15.0,
+                        16.0,
                         True,  # effectIsInteractive enabled for floating toolbar glass capsules
-                        2,
+                        toolbar_tint,
                         _NS_VISUAL_EFFECT_MATERIAL_HEADER_VIEW,
                         _NS_VISUAL_EFFECT_BLENDING_WITHIN_WINDOW,
                     ))
-                for widget, radius, interactive, variant, mat, blending in specs:
+                for widget, radius, interactive, tint_rgba, mat, blending in specs:
                     rect = self._qt_widget_ns_rect(widget)
                     panel_glass = _create_macos_glass_view(
                         rt,
@@ -406,7 +411,8 @@ class NativeGlassController:
                         corner_radius=radius,
                         style=0,
                         interactive=interactive,
-                        variant=variant,
+                        variant=None,
+                        tint_rgba=tint_rgba,
                         material=mat,
                         blending=blending,
                     )
@@ -420,6 +426,11 @@ class NativeGlassController:
                             self._filter = _NativeGlassFilter(self)
                             self.window.installEventFilter(self._filter)
                         widget.installEventFilter(self._filter)
+            else:
+                for widget, panel_glass, _ in self._panel_views:
+                    if panel_glass and rt.responds(panel_glass, 'setTintColor:'):
+                        tint = sidebar_tint if widget is getattr(self.window, 'sidebar', None) else toolbar_tint
+                        rt._void_ptr(panel_glass, rt.sel('setTintColor:'), rt.nscolor(*tint))
 
             self.active = bool(self._panel_views)
             self.sync_geometry()

@@ -123,15 +123,15 @@ class FormatBadgeDelegate(QStyledItemDelegate):
             painter.restore();return
         upper=text.upper()
         if selected:
-            bg,border,fg=QColor(255,255,255,46),QColor(255,255,255,140),QColor('#ffffff')
+            bg,border,fg=QColor(255,255,255,44),QColor(255,255,255,110),QColor('#ffffff')
         elif 'ALAC' in upper:
-            bg,border,fg=(QColor(10,132,255,34),QColor(10,132,255,95),QColor('#7ac0ff')) if dark else (QColor(0,122,255,20),QColor(0,122,255,70),QColor('#005ec4'))
+            bg,border,fg=(QColor(10,132,255,28),QColor(10,132,255,68),QColor('#7ec2ff')) if dark else (QColor(0,122,255,18),QColor(0,122,255,54),QColor('#005ec4'))
         elif 'WAV' in upper or 'AIFF' in upper:
-            bg,border,fg=(QColor(48,209,88,28),QColor(48,209,88,80),QColor('#7ee89b')) if dark else (QColor(40,205,65,22),QColor(34,158,56,65),QColor('#146c2e'))
+            bg,border,fg=(QColor(48,209,88,24),QColor(48,209,88,60),QColor('#82eba0')) if dark else (QColor(40,205,65,20),QColor(34,158,56,50),QColor('#146c2e'))
         elif 'M4P' in upper or 'PROTEGIDO' in upper:
-            bg,border,fg=(QColor(255,69,58,34),QColor(255,69,58,90),QColor('#ff9d96')) if dark else (QColor(255,59,48,22),QColor(215,0,21,65),QColor('#a8071a'))
+            bg,border,fg=(QColor(255,69,58,28),QColor(255,69,58,68),QColor('#ff9d96')) if dark else (QColor(255,59,48,20),QColor(215,0,21,50),QColor('#a8071a'))
         else:
-            bg,border,fg=(QColor(255,255,255,20),QColor(255,255,255,46),QColor('#d1d1d6')) if dark else (QColor(120,120,128,22),QColor(120,120,128,45),QColor('#48484a'))
+            bg,border,fg=(QColor(255,255,255,16),QColor(255,255,255,34),QColor('#d8d8de')) if dark else (QColor(120,120,128,18),QColor(120,120,128,36),QColor('#48484a'))
         font=option.font;font.setPointSizeF(max(8.0,font.pointSizeF()-.7));font.setWeight(font.Weight.Medium)
         painter.setFont(font)
         metrics=painter.fontMetrics()
@@ -139,9 +139,9 @@ class FormatBadgeDelegate(QStyledItemDelegate):
         pill_h=min(option.rect.height()-10,max(21,metrics.height()+5))
         from PySide6.QtCore import QRectF
         rect=QRectF(option.rect.x()+(option.rect.width()-pill_w)/2,option.rect.y()+(option.rect.height()-pill_h)/2,pill_w,pill_h)
-        painter.setPen(QPen(border,1))
+        painter.setPen(QPen(border,0.8))
         painter.setBrush(bg)
-        painter.drawRoundedRect(rect,6,6)
+        painter.drawRoundedRect(rect,6.5,6.5)
         painter.setPen(fg)
         painter.drawText(rect,Qt.AlignmentFlag.AlignCenter,metrics.elidedText(text,Qt.TextElideMode.ElideRight,int(pill_w-10)))
         painter.restore()
@@ -161,15 +161,15 @@ class StatusBadgeDelegate(QStyledItemDelegate):
         painter.save();painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         lower=text.casefold()
         if selected:
-            bg,border,fg=QColor(255,255,255,46),QColor(255,255,255,140),QColor('#ffffff')
+            bg,border,fg=QColor(255,255,255,44),QColor(255,255,255,110),QColor('#ffffff')
         elif 'iphone' in lower or 'already' in lower:
-            bg,border,fg=(QColor(255,159,10,32),QColor(255,159,10,90),QColor('#ffd074')) if dark else (QColor(255,149,0,22),QColor(200,105,0,65),QColor('#9a4f00'))
+            bg,border,fg=(QColor(255,159,10,28),QColor(255,159,10,68),QColor('#ffd074')) if dark else (QColor(255,149,0,20),QColor(200,105,0,50),QColor('#9a4f00'))
         elif 'convert' in lower or 'enviada' in lower or 'sent' in lower:
-            bg,border,fg=(QColor(48,209,88,28),QColor(48,209,88,80),QColor('#7ee89b')) if dark else (QColor(40,205,65,22),QColor(34,158,56,65),QColor('#146c2e'))
+            bg,border,fg=(QColor(48,209,88,24),QColor(48,209,88,60),QColor('#82eba0')) if dark else (QColor(40,205,65,20),QColor(34,158,56,50),QColor('#146c2e'))
         elif 'enviando' in lower or 'sending' in lower:
-            bg,border,fg=(QColor(10,132,255,34),QColor(10,132,255,95),QColor('#7ac0ff')) if dark else (QColor(0,122,255,20),QColor(0,122,255,70),QColor('#005ec4'))
+            bg,border,fg=(QColor(10,132,255,28),QColor(10,132,255,68),QColor('#7ec2ff')) if dark else (QColor(0,122,255,18),QColor(0,122,255,54),QColor('#005ec4'))
         else:
-            bg,border,fg=(QColor(255,255,255,20),QColor(255,255,255,46),QColor('#d1d1d6')) if dark else (QColor(120,120,128,22),QColor(120,120,128,45),QColor('#48484a'))
+            bg,border,fg=(QColor(255,255,255,16),QColor(255,255,255,34),QColor('#d8d8de')) if dark else (QColor(120,120,128,18),QColor(120,120,128,36),QColor('#48484a'))
         font=option.font;font.setPointSizeF(max(8.0,font.pointSizeF()-.7));font.setWeight(font.Weight.Medium)
         painter.setFont(font)
         metrics=painter.fontMetrics()
@@ -177,9 +177,9 @@ class StatusBadgeDelegate(QStyledItemDelegate):
         pill_h=min(option.rect.height()-10,max(21,metrics.height()+5))
         from PySide6.QtCore import QRectF
         rect=QRectF(option.rect.x()+4,option.rect.y()+(option.rect.height()-pill_h)/2,pill_w,pill_h)
-        painter.setPen(QPen(border,1))
+        painter.setPen(QPen(border,0.8))
         painter.setBrush(bg)
-        painter.drawRoundedRect(rect,6,6)
+        painter.drawRoundedRect(rect,6.5,6.5)
         painter.setPen(fg)
         painter.drawText(rect,Qt.AlignmentFlag.AlignCenter,metrics.elidedText(text,Qt.TextElideMode.ElideRight,int(pill_w-10)))
         painter.restore()

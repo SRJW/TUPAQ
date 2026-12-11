@@ -12,7 +12,7 @@ class LibraryEmptyState(QFrame):
         self.symbol=QLabel('♫');self.symbol.setObjectName('emptySymbol');self.symbol.setAlignment(Qt.AlignmentFlag.AlignCenter);layout.addWidget(self.symbol)
         self.title=QLabel();self.title.setObjectName('emptyTitle');self.title.setWordWrap(True);self.title.setAlignment(Qt.AlignmentFlag.AlignCenter);layout.addWidget(self.title)
         self.description=QLabel();self.description.setObjectName('muted');self.description.setWordWrap(True);self.description.setAlignment(Qt.AlignmentFlag.AlignCenter);layout.addWidget(self.description)
-        self.button=MotionButton();self.button.clicked.connect(self.activate);layout.addWidget(self.button,0,Qt.AlignmentFlag.AlignHCenter)
+        self.button=MotionButton();self.button.setMinimumHeight(32);self.button.clicked.connect(self.activate);layout.addWidget(self.button,0,Qt.AlignmentFlag.AlignHCenter)
         view.viewport().installEventFilter(self);self.hide()
     def activate(self):
         if self.action:self.action()
@@ -30,6 +30,8 @@ class LibraryEmptyState(QFrame):
         else:
             title,description,action='Tu música empieza aquí','Conecta tu iPhone por USB para ver su biblioteca. También puedes preparar canciones del ordenador.','Comprobar USB';callback=w.check_device
         self.title.setText(tr(title));self.description.setText(tr(description));self.action=callback
+        self.button.setObjectName('primary' if callback in (w.choose_files, w.check_device) else '')
+        self.button.style().unpolish(self.button);self.button.style().polish(self.button)
         self.button.setVisible(bool(action))
         if action:self.button.setText(tr(action))
         self.position();self.show();self.raise_()

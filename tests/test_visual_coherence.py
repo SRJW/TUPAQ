@@ -153,6 +153,10 @@ class VisualCoherenceTests(unittest.TestCase):
         self.assertTrue(w.scene.dark)
         self.assertEqual(w.toolbar_glass.objectName(), 'toolbarGlassGroup')
         self.assertIn(w.toolbar_glass, w.toolbar_glass_widgets)
+        self.assertIn(w.toolbar_utility_glass, w.toolbar_glass_widgets)
+        self.assertGreater(len(w.scene.glass_rects), 0)
+        self.assertGreaterEqual(w.scene.header_bottom, 50)
+        self.assertLessEqual(w.sidebar.geometry().bottom() + 11, w.height())
 
         # Light mode uses clean white content canvas (#ffffff) and macOS blue (#007aff)
         w.theme_choice.setCurrentIndex(1)  # Claro

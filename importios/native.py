@@ -588,6 +588,8 @@ class Window(QMainWindow):
         self.update_context_status()
         self.schedule_artwork()
         self.library_empty.refresh()
+        from .interface import sync_glass_surfaces
+        sync_glass_surfaces(self)
         if number != 4 and self.app_codec_worker is not None:
             self.app_codec_worker.stop()
         if (number==4 and self.background_enabled and (self.usb_connected or self.connection_token is not None)
@@ -605,11 +607,14 @@ class Window(QMainWindow):
 
     def resizeEvent(self,event):
         super().resizeEvent(event)
-        if hasattr(self,'scene') and hasattr(self,'sidebar'):self.scene.set_sidebar_rect(self.sidebar.geometry())
         if hasattr(self,'drop_veil') and self.drop_veil.isVisible():self.drop_veil.reveal()
         if hasattr(self,'transfer_actions'):
-            from .interface import layout_transfer_actions
+            from .interface import layout_transfer_actions, sync_glass_surfaces
             layout_transfer_actions(self)
+            sync_glass_surfaces(self)
+        elif hasattr(self,'scene'):
+            from .interface import sync_glass_surfaces
+            sync_glass_surfaces(self)
 
     def change_language(self, *ignored):
         code=self.language_choice.currentData()
@@ -3011,6 +3016,9 @@ class Window(QMainWindow):
             if not (hasattr(self, 'reduce_transparency') and self.reduce_transparency.isChecked()):
                 from .interface import apply_theme
                 apply_theme(self)
+        from .interface import sync_glass_surfaces
+        sync_glass_surfaces(self)
+        QTimer.singleShot(0, lambda: sync_glass_surfaces(self))
 
     def closeEvent(self, event):
         if self.transfer_worker is not None:

@@ -91,6 +91,10 @@ class _FakeRuntime:
     def nsstring(self, text):
         return f'NSString({text})'
 
+    def nscolor(self, r, g, b, a):
+        self.calls.append(('nscolor', r, g, b, a))
+        return (600, r, g, b, a)
+
     def _ptr(self, obj, sel):
         self.calls.append(('ptr', obj, sel))
         if sel == 'window':
@@ -197,6 +201,13 @@ class NativeGlassTests(unittest.TestCase):
             self.assertIn(('void_bool', 200, 'setOpaque:', False), rt.calls)
             self.assertIn(('void_bool', 200, 'setTitlebarAppearsTransparent:', True), rt.calls)
             self.assertIn(('ptr_ptr', 11, 'appearanceNamed:', 'NSString(NSAppearanceNameDarkAqua)'), rt.calls)
+            self.assertIn(('void_ptr', 1002, 'setTintColor:', (600, 0.1, 0.1, 0.12, 0.3)), rt.calls)
+            self.assertIn(('void_ptr', 1003, 'setTintColor:', (600, 0.16, 0.16, 0.19, 0.26)), rt.calls)
+
+            # Switching to light mode updates tintColor in place without recreating panels
+            self.assertTrue(ctrl.apply(dark=False, reduced=False, appearance_mode=1))
+            self.assertEqual(len([c for c in rt.calls if c[0] == 'ptr_rect']), 3)
+            self.assertIn(('void_ptr', 1002, 'setTintColor:', (600, 0.98, 0.98, 1.0, 0.22)), rt.calls)
 
             ctrl.clear()
             self.assertFalse(ctrl.active)

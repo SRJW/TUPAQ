@@ -16,13 +16,12 @@ def main():
     if subprocess.run(view, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         with tempfile.TemporaryDirectory() as directory:
             notes = Path(directory)/'notes.md'
-            notes.write_text('''TUPAQ 0.3.0-preview.48: **Rediseño visual completo estilo macOS Tahoe 26** con **Liquid Glass nativo** (`NSGlassEffectContainerView` + `NSGlassEffectView`) en macOS y **Mica + Desktop Acrylic** (`DwmSetWindowAttribute`) en Windows 11.
+            notes.write_text('''TUPAQ 0.3.0-preview.49: **Segunda iteración visual macOS Tahoe 26** — integración real de barra de título, Liquid Glass oficial en zonas funcionales, profundidad de 5 capas y controles refinados.
 
-- **Liquid Glass oficial solo en zonas funcionales (macOS 26+):** usa `NSGlassEffectContainerView` (`spacing: 8`) y `NSGlassEffectView` en la barra lateral (`cornerRadius: 16`) y en la cápsula flotante de herramientas (`cornerRadius: 15`, `effectIsInteractive: true`), con respaldo en `NSVisualEffectView` para versiones anteriores de macOS. El contenido musical se mantiene limpio y legible sin cristales encima de la tabla.
-- **Materiales nativos equivalentes en Windows 11:** ventana principal sobre **Mica** (`DWMSBT_MAINWINDOW`) con esquinas redondeadas nativas (`DWMWCP_ROUND`) y menús/desplegables transitorios sobre **Desktop Acrylic** (`DWMSBT_TRANSIENTWINDOW`).
-- **Sistema de diseño unificado Tahoe 26:** modos Claro (`#FFFFFF` / `#007AFF`) y Oscuro (`#1E1E20` / `#0A84FF`), controles alineados, tipografía nativa (`SF Pro` en macOS / `Segoe UI Variable` en Windows 11), iconos unificados (**SF Symbols** en macOS y vectores geométricos `1.55 px`), opciones reales de accesibilidad (*Reducir transparencia* y *Reducir movimiento*) y tabla sin bordes de rejilla.
-- Conserva todas las funciones de `v0.3.0-preview.46` y anteriores (casillas por fila + «Seleccionar todo», filtros `M4A · AAC` / `M4A · ALAC`, archivos de apps hasta 128 GB, diagnósticos reales y gestión USB).
-- Verificado con **310 pruebas automatizadas** (1 omitida dependiente de entorno) y revisión visual comparativa en Claro y Oscuro; la comprobación con cristal vivo de escritorio y dispositivo USB físico queda lista para probar en Mac y Windows 11.
+- **Barra lateral a altura completa integrada bajo los semáforos:** `Qt::NoTitleBarBackgroundHint` desde la creación de la ventana, barra de estado movida al panel de contenido derecho y `NSGlassEffectView` con `tintColor` adaptativo Claro/Oscuro (sin velos plateados ni selectores privados inestables).
+- **Cristal real en la barra de herramientas flotante:** `Atmosphere` ahora recorta de forma transparente tanto la barra lateral como las cápsulas de herramientas (`toolbar_glass` y `toolbar_utility_glass`) para que el `NSGlassEffectView` nativo (macOS) y **Mica** (Windows 11) se vean realmente detrás de la barra superior.
+- **Composición en 5 niveles de profundidad y controles Tahoe:** banda superior diferenciada de la superficie de contenido, píldoras `#searchField` / `#segmentBar` / `QComboBox` con radios y bordes refinados, etiquetas de formato más sutiles y vista vacía limpia sin recuadro artificial.
+- Conserva intactas todas las funciones, columnas y la distribución general, verificado con **310 pruebas automatizadas** (1 omitida dependiente de entorno).
 
 MP3, WAV, M4A (AAC/ALAC) y AIFF nativos para Música (más conversión opcional de FLAC/OGG/Opus/WMA vía `ffmpeg`); cualquier formato dentro de `/Documents` de apps compatibles. Windows necesita el servicio/controlador USB de Apple. Paquetes sin firma ni notarización. No se distribuyen fuentes ni DLL de Apple o 3uTools.
 ''', encoding='utf-8')
