@@ -1,6 +1,7 @@
 {
-  "data": "synthetic",
+  "renderer": "electron-chromium",
+  "electron": "30.5.1",
+  "chrome": "124.0.6367.243",
   "platform": "linux",
-  "system_font": "DejaVu Sans",
-  "device_pixel_ratio": 1.0
+  "data": "synthetic"
 }

@@ -1,0 +1,78 @@
+{
+  "name": "tupaq-desktop",
+  "version": "0.3.0-preview.54",
+  "description": "TUPAQ — Gestor USB de música y archivos para iPhone con interfaz Liquid Glass (Electron 30 + React 19 + motor Python)",
+  "author": "TUPAQ Contributors",
+  "license": "MIT",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build:web": "vite build",
+    "build:electron": "electron-builder",
+    "preview": "vite preview"
+  },
+  "build": {
+    "appId": "io.importios.desktop",
+    "productName": "TUPAQ",
+    "copyright": "Copyright © 2026 TUPAQ",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "web-dist/**/*",
+      "electron/**/*",
+      "importios/assets/tupaq.png",
+      "importios/assets/tupaq.ico",
+      "importios/assets/tupaq.icns",
+      "third_party/**/*",
+      "LICENSE*"
+    ],
+    "extraResources": [
+      {
+        "from": "dist-engine",
+        "to": "engine",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "importios/assets/tupaq.ico",
+      "artifactName": "TUPAQ.exe"
+    },
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "importios/assets/tupaq.icns",
+      "target": [
+        "dir"
+      ],
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    }
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.511.0",
+    "motion": "^12.16.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwind-merge": "^3.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.8",
+    "@vitejs/plugin-react": "^4.5.1",
+    "electron": "^30.5.1",
+    "electron-builder": "^25.1.8",
+    "tailwindcss": "^4.1.8",
+    "vite": "^6.3.5"
+  }
+}

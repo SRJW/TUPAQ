@@ -3,4 +3,8 @@ __pycache__/
 *.pyc
 build/
 dist/
+dist-engine/
+dist-electron/
+web-dist/
+node_modules/
 *.spec
