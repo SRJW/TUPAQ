@@ -106,7 +106,7 @@ function startPythonBridge() {
         settled = true;
         reject(new Error(`Timed out waiting for TUPAQ Python engine. Stderr: ${stderrBuf.slice(-600)}`));
       }
-    }, 45000);
+    }, 90000);
 
     pythonProc.stdout.on('data', (chunk) => {
       stdoutBuf += chunk.toString('utf8');
@@ -439,13 +439,16 @@ ipcMain.handle('clipboard:write-text', (_e, text) => {
 app.whenReady().then(async () => {
   try {
     pythonBridgePromise = startPythonBridge();
-    createWindow();
-    await pythonBridgePromise;
     if (smokeReportPath || previewOutputDir) {
+      await pythonBridgePromise;
+      createWindow();
       await runHeadlessVerification();
       isQuitting = true;
       stopPythonBridge();
       app.exit(0);
+    } else {
+      createWindow();
+      await pythonBridgePromise;
     }
   } catch (err) {
     console.error('TUPAQ startup failure:', err);
