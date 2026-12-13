@@ -1431,7 +1431,7 @@ class BridgeEngine:
     # Audio preview & updates
     # ------------------------------------------------------------------
     def toggle_preview(self, source: str, track_id: str) -> dict:
-        if self.player.is_playing() and self.playing_id == track_id:
+        if bool(self.player.is_playing) and self.playing_id == track_id:
             self.player.stop()
             self.playing_id = ''
             self.broadcast_state()

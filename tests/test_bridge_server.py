@@ -111,6 +111,18 @@ class BridgeServerTests(unittest.TestCase):
             self.assertEqual(snap['apps']['currentBundle'], 'com.vlc.ios')
             self.assertEqual([e['name'] for e in snap['apps']['entries']], ['Tema.mp3'])
 
+    def test_player_toggle_uses_is_playing_property(self):
+        from unittest.mock import patch
+        _, snap = self._get('/api/state')
+        qid = snap['queue']['tracks'][0]['id']
+        with patch.object(self.engine.player, 'play') as mock_play, \
+             patch.object(self.engine.player, 'stop') as mock_stop:
+            status, res = self._post('/api/player/toggle', {'source': 'queue', 'trackId': qid})
+            self.assertEqual(status, 200)
+            self.assertTrue(res['playing'])
+            mock_play.assert_called_once()
+            mock_stop.assert_called_once()
+
 
 if __name__ == '__main__':
     unittest.main()
