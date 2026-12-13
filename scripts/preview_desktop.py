@@ -41,6 +41,7 @@ def main() -> None:
 
     env = os.environ.copy()
     env['TUPAQ_SYNTHETIC'] = '1'
+    env['TUPAQ_PYTHON'] = sys.executable
     subprocess.run(cmd, cwd=ROOT, env=env, check=True, timeout=180)
 
 

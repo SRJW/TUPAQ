@@ -93,7 +93,7 @@ function startPythonBridge() {
         settled = true;
         reject(new Error(`Timed out waiting for TUPAQ Python engine. Stderr: ${stderrBuf.slice(-600)}`));
       }
-    }, 20000);
+    }, 45000);
 
     pythonProc.stdout.on('data', (chunk) => {
       stdoutBuf += chunk.toString('utf8');

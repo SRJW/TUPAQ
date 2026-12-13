@@ -95,7 +95,7 @@ def build_python_engine():
         '--clean',
         '--name',
         'tupaq-engine',
-        '--onefile',
+        '--onedir',
         '--console',
         '--distpath',
         str(dist_engine),

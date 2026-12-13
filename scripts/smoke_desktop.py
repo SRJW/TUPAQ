@@ -46,7 +46,10 @@ def main() -> None:
 
         env = os.environ.copy()
         env['TUPAQ_SYNTHETIC'] = '1'
-        subprocess.run(cmd, env=env, check=True, timeout=120)
+        res = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+        if res.returncode != 0:
+            print(res.stdout, flush=True)
+            raise subprocess.CalledProcessError(res.returncode, cmd, output=res.stdout)
         if not report.exists() or report.read_text(encoding='ascii') != 'native-ui-smoke-passed':
             raise RuntimeError('The packaged Electron + Python desktop UI did not complete its smoke checks')
     print(
