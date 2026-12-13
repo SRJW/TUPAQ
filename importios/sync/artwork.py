@@ -2,8 +2,12 @@
 import hashlib
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray,QBuffer,QIODevice,QSize,Qt
-from PySide6.QtGui import QImageReader
+try:
+    from PySide6.QtCore import QByteArray,QBuffer,QIODevice,QSize,Qt
+    from PySide6.QtGui import QImageReader
+    _HAS_QT=True
+except ImportError:
+    _HAS_QT=False
 
 from ..audio import read_artwork
 from .protocol import require
@@ -13,17 +17,35 @@ def prepare(path,directory,container,raw_data=None):
     data=raw_data if raw_data is not None else read_artwork(path)
     if not data:return None
     require(len(data)<=5*1024**2,'artwork-image-size')
-    source=QBuffer();source.setData(QByteArray(data));source.open(QIODevice.OpenModeFlag.ReadOnly)
-    reader=QImageReader(source);size=reader.size()
-    require(size.isValid() and size.width()*size.height()<=16_000_000,'artwork-image-profile')
-    reader.setScaledSize(size.scaled(QSize(1600,1600),Qt.AspectRatioMode.KeepAspectRatio))
-    image=reader.read();require(not image.isNull(),'artwork-image-profile')
-    # Native Artwork is a JPEG asset. Keep a valid JPEG untouched; project PNG
-    # into JPEG for this separate asset without rewriting the audio original.
-    if not data.startswith(b'\xff\xd8'):
-        output=QBuffer();output.open(QIODevice.OpenModeFlag.WriteOnly)
-        require(image.save(output,'JPEG',90),'artwork-image-profile')
-        data=bytes(output.data())
+    if _HAS_QT:
+        source=QBuffer();source.setData(QByteArray(data));source.open(QIODevice.OpenModeFlag.ReadOnly)
+        reader=QImageReader(source);size=reader.size()
+        require(size.isValid() and size.width()*size.height()<=16_000_000,'artwork-image-profile')
+        reader.setScaledSize(size.scaled(QSize(1600,1600),Qt.AspectRatioMode.KeepAspectRatio))
+        image=reader.read();require(not image.isNull(),'artwork-image-profile')
+        # Native Artwork is a JPEG asset. Keep a valid JPEG untouched; project PNG
+        # into JPEG for this separate asset without rewriting the audio original.
+        if not data.startswith(b'\xff\xd8'):
+            output=QBuffer();output.open(QIODevice.OpenModeFlag.WriteOnly)
+            require(image.save(output,'JPEG',90),'artwork-image-profile')
+            data=bytes(output.data())
+    else:
+        try:
+            import io
+            from PIL import Image
+            with Image.open(io.BytesIO(data)) as img:
+                w,h=img.size
+                require(w>0 and h>0 and w*h<=16_000_000,'artwork-image-profile')
+                if not data.startswith(b'\xff\xd8') or max(w,h)>1600:
+                    img.thumbnail((1600,1600))
+                    if img.mode not in ('RGB','L'):
+                        img=img.convert('RGB')
+                    out=io.BytesIO()
+                    img.save(out,format='JPEG',quality=90)
+                    data=out.getvalue()
+        except ImportError:
+            if not data.startswith(b'\xff\xd8'):
+                return None
     require(0<len(data)<=5*1024**2,'artwork-image-size')
     digest=hashlib.sha256(data).hexdigest()
     directory=Path(directory);directory.mkdir(mode=0o700,exist_ok=True)

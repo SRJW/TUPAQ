@@ -15,7 +15,7 @@ import {
 import { CleanSwitch } from './Primitives';
 import { formatBytes } from '../utils/format';
 
-function MetricTile({ label, value, sub, icon: Icon, accent = 'text-emerald-600 dark:text-emerald-400' }) {
+function MetricTile({ label, value, sub, icon: Icon, accent = 'text-orange-600 dark:text-orange-400' }) {
   return (
     <div className="rounded-xl bg-[#fafafa] dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.07] p-3.5 flex items-start justify-between gap-2">
       <div className="min-w-0">
@@ -91,7 +91,7 @@ export function DiagnosticsPage({
               onClick={onScanUsb}
               className="h-8 px-3 rounded-lg text-xs font-medium bg-white hover:bg-[#f4f4f5] dark:bg-[#19191b] dark:hover:bg-[#232325] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
+              <RefreshCw className="w-3.5 h-3.5 text-orange-500" />
               <span>{t('diag.scanUsb')}</span>
             </button>
 
@@ -99,7 +99,7 @@ export function DiagnosticsPage({
               type="button"
               disabled={!connected || transfer?.active}
               onClick={onVerifyAudios}
-              className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-[#06150e] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+              className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-500 dark:bg-orange-500 dark:hover:bg-orange-400 text-white dark:text-[#06150e] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{t('diag.verifyAudios')}</span>
@@ -110,7 +110,7 @@ export function DiagnosticsPage({
               onClick={copyReport}
               className="h-8 px-3 rounded-lg text-xs font-medium bg-white hover:bg-[#f4f4f5] dark:bg-[#19191b] dark:hover:bg-[#232325] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-orange-500" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'Copiado' : t('diag.copyReport')}</span>
             </button>
 
@@ -120,7 +120,7 @@ export function DiagnosticsPage({
                 onClick={() => window.electronAPI?.openPath?.(device.backupPath)}
                 className="h-8 px-3 rounded-lg text-xs font-medium bg-white hover:bg-[#f4f4f5] dark:bg-[#19191b] dark:hover:bg-[#232325] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <FolderOpen className="w-3.5 h-3.5 text-emerald-500" />
+                <FolderOpen className="w-3.5 h-3.5 text-orange-500" />
                 <span>{t('diag.openBackups')}</span>
               </button>
             )}
@@ -128,14 +128,14 @@ export function DiagnosticsPage({
         </div>
 
         {/* Device Readiness Banner Card */}
-        <div className="dh-surface-card bg-white dark:bg-[#19191b] border border-emerald-600/30 dark:border-emerald-500/30 rounded-2xl p-4 flex items-center justify-between gap-4 flex-wrap">
+        <div className="dh-surface-card bg-white dark:bg-[#19191b] border border-orange-600/30 dark:border-orange-500/30 rounded-2xl p-4 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-orange-500/12 border border-orange-500/25 flex items-center justify-center text-orange-600 dark:text-orange-400 shrink-0">
               <Smartphone className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20">
                   {connected ? 'Device Ready · Lockdown Pair' : 'Waiting for USB iPhone'}
                 </span>
                 {details.version && (
@@ -196,7 +196,7 @@ export function DiagnosticsPage({
               <div className="rounded-xl bg-[#fafafa] dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.07] p-4">
                 <div className="flex items-center justify-between text-xs mb-2">
                   <span className="inline-flex items-center gap-1.5 font-medium text-neutral-800 dark:text-[#ededed]">
-                    <HardDrive className="w-4 h-4 text-emerald-500" />
+                    <HardDrive className="w-4 h-4 text-orange-500" />
                     <span>Capacidad del iPhone</span>
                   </span>
                   <span className="font-mono text-neutral-600 dark:text-[#a1a1a6]">
@@ -204,7 +204,7 @@ export function DiagnosticsPage({
                   </span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-neutral-200 dark:bg-[#27272a] overflow-hidden">
-                  <div className="h-full rounded-full bg-emerald-500" style={{ width: `${usedPct}%` }} />
+                  <div className="h-full rounded-full bg-orange-500" style={{ width: `${usedPct}%` }} />
                 </div>
               </div>
 
@@ -218,7 +218,7 @@ export function DiagnosticsPage({
             <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.07] flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 text-xs font-medium text-neutral-800 dark:text-[#ededed]">
-                  <Wrench className="w-3.5 h-3.5 text-emerald-500" />
+                  <Wrench className="w-3.5 h-3.5 text-orange-500" />
                   <span>{t('diag.recoveryCard')}</span>
                 </span>
                 <CleanSwitch checked={showAdvanced} onChange={setShowAdvanced} ariaLabel={t('diag.recoveryCard')} />

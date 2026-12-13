@@ -94,8 +94,8 @@ export function CleanCheckbox({ checked, indeterminate = false, onChange, label,
         className={cn(
           'w-4 h-4 rounded-[5px] flex items-center justify-center border transition-all shrink-0',
           checked || indeterminate
-            ? 'bg-emerald-600 dark:bg-emerald-500 border-emerald-600 dark:border-emerald-500 text-white dark:text-[#08150f]'
-            : 'bg-white dark:bg-[#141416] border-neutral-300 dark:border-white/[0.18] group-hover:border-emerald-500/70'
+            ? 'bg-orange-600 dark:bg-orange-500 border-orange-600 dark:border-orange-500 text-white dark:text-[#08150f]'
+            : 'bg-white dark:bg-[#141416] border-neutral-300 dark:border-white/[0.18] group-hover:border-orange-500/70'
         )}
       >
         {indeterminate ? (
@@ -121,7 +121,7 @@ export function FormatBadge({ label }) {
       className={cn(
         'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border tabular-nums shrink-0',
         isLossless
-          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+          ? 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/25'
           : isAac
             ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25'
             : 'bg-[#f4f4f5] dark:bg-[#232326] text-neutral-600 dark:text-[#a1a1a6] border-black/[0.06] dark:border-white/[0.07]'

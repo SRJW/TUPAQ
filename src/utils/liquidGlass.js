@@ -11,6 +11,19 @@ export const GLASS_PRESET_FROST = {
 
 export const GLASS_SCENES = [
   {
+    id: 'tupaq',
+    label: 'TUPAQ',
+    swatch: '#f97316',
+    dotClass: 'bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.85)]',
+    ambientA: 'rgba(249, 115, 22, 0.14)',
+    ambientB: 'rgba(220, 38, 38, 0.09)',
+    clearAmbientA: 'rgba(249, 115, 22, 0.28)',
+    clearAmbientB: 'rgba(234, 88, 12, 0.22)',
+    clearAmbientC: 'rgba(251, 146, 60, 0.18)',
+    previewBg:
+      'repeating-linear-gradient(120deg, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 2px, transparent 2px, transparent 18px), radial-gradient(circle at 18% 35%, rgba(249, 115, 22, 0.90), transparent 52%), radial-gradient(circle at 55% 65%, rgba(220, 38, 38, 0.65), transparent 50%), radial-gradient(circle at 86% 30%, rgba(251, 191, 36, 0.72), transparent 48%), linear-gradient(125deg, #7c2d12 0%, #1c1917 55%, #431407 100%)',
+  },
+  {
     id: 'emerald',
     label: 'Emerald',
     swatch: '#10b981',
@@ -37,22 +50,9 @@ export const GLASS_SCENES = [
       'repeating-linear-gradient(135deg, rgba(255,255,255,0.16) 0px, rgba(255,255,255,0.16) 2px, transparent 2px, transparent 16px), radial-gradient(circle at 20% 30%, rgba(56, 189, 248, 0.88), transparent 50%), radial-gradient(circle at 60% 70%, rgba(99, 102, 241, 0.78), transparent 52%), radial-gradient(circle at 88% 25%, rgba(34, 211, 238, 0.75), transparent 46%), linear-gradient(125deg, #0c4a6e 0%, #1e1b4b 55%, #0369a1 100%)',
   },
   {
-    id: 'sunset',
-    label: 'Sunset',
-    swatch: '#f97316',
-    dotClass: 'bg-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.85)]',
-    ambientA: 'rgba(249, 115, 22, 0.13)',
-    ambientB: 'rgba(244, 63, 94, 0.10)',
-    clearAmbientA: 'rgba(249, 115, 22, 0.28)',
-    clearAmbientB: 'rgba(244, 63, 94, 0.22)',
-    clearAmbientC: 'rgba(250, 204, 21, 0.16)',
-    previewBg:
-      'repeating-linear-gradient(115deg, rgba(255,255,255,0.15) 0px, rgba(255,255,255,0.15) 2px, transparent 2px, transparent 17px), radial-gradient(circle at 18% 35%, rgba(251, 146, 60, 0.90), transparent 50%), radial-gradient(circle at 55% 65%, rgba(244, 63, 94, 0.82), transparent 52%), radial-gradient(circle at 86% 30%, rgba(250, 204, 21, 0.72), transparent 46%), linear-gradient(125deg, #7c2d12 0%, #3b0764 55%, #881337 100%)',
-  },
-  {
     id: 'graphite',
     label: 'Graphite',
-    swatch: '#10b981',
+    swatch: '#f97316',
     dotClass: 'bg-neutral-200 shadow-[0_0_8px_rgba(255,255,255,0.8)]',
     ambientA: 'rgba(148, 163, 184, 0.14)',
     ambientB: 'rgba(100, 116, 139, 0.09)',
@@ -75,7 +75,7 @@ export function normalizeGlassMode(mode) {
 }
 
 export function normalizeGlassScene(sceneId) {
-  return GLASS_SCENES.some((s) => s.id === sceneId) ? sceneId : 'emerald';
+  return GLASS_SCENES.some((s) => s.id === sceneId) ? sceneId : 'tupaq';
 }
 
 export function getGlassSceneMeta(sceneId) {
@@ -86,7 +86,7 @@ export function getGlassSceneMeta(sceneId) {
 let currentSnapshot = {
   glassMode: 'frosted',
   glassFrost: 20,
-  glassScene: 'emerald',
+  glassScene: 'tupaq',
   sceneMeta: GLASS_SCENES[0],
 };
 

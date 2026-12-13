@@ -97,7 +97,7 @@ export function SettingsPage({
                         <Sun
                           className={cn(
                             'w-3.5 h-3.5',
-                            settings.theme === 'light' ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-70'
+                            settings.theme === 'light' ? 'text-orange-600 dark:text-orange-400' : 'opacity-70'
                           )}
                         />
                       ),
@@ -109,7 +109,7 @@ export function SettingsPage({
                         <Moon
                           className={cn(
                             'w-3.5 h-3.5',
-                            settings.theme === 'dark' ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-70'
+                            settings.theme === 'dark' ? 'text-orange-600 dark:text-orange-400' : 'opacity-70'
                           )}
                         />
                       ),
@@ -121,7 +121,7 @@ export function SettingsPage({
                         <Monitor
                           className={cn(
                             'w-3.5 h-3.5',
-                            settings.theme === 'system' ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-70'
+                            settings.theme === 'system' ? 'text-orange-600 dark:text-orange-400' : 'opacity-70'
                           )}
                         />
                       ),
@@ -154,7 +154,7 @@ export function SettingsPage({
                           <Droplets
                             className={cn(
                               'w-3.5 h-3.5',
-                              activeGlassMode === 'clear' ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-70'
+                              activeGlassMode === 'clear' ? 'text-orange-600 dark:text-orange-400' : 'opacity-70'
                             )}
                           />
                         ),
@@ -166,7 +166,7 @@ export function SettingsPage({
                           <Sparkles
                             className={cn(
                               'w-3.5 h-3.5',
-                              activeGlassMode === 'frosted' ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-70'
+                              activeGlassMode === 'frosted' ? 'text-orange-600 dark:text-orange-400' : 'opacity-70'
                             )}
                           />
                         ),
@@ -178,7 +178,7 @@ export function SettingsPage({
                           <Layers
                             className={cn(
                               'w-3.5 h-3.5',
-                              activeGlassMode === 'off' ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-70'
+                              activeGlassMode === 'off' ? 'text-orange-600 dark:text-orange-400' : 'opacity-70'
                             )}
                           />
                         ),
@@ -236,7 +236,7 @@ export function SettingsPage({
                     onChange={(e) => onUpdateGlass(activeGlassMode, Number(e.target.value), activeGlassScene)}
                     className="dh-frost-slider flex-1 disabled:opacity-40"
                     style={{
-                      background: `linear-gradient(to right, #10b981 0%, #10b981 ${frostPct}%, rgba(120,120,128,0.28) ${frostPct}%, rgba(120,120,128,0.28) 100%)`,
+                      background: `linear-gradient(to right, #f97316 0%, #f97316 ${frostPct}%, rgba(120,120,128,0.28) ${frostPct}%, rgba(120,120,128,0.28) 100%)`,
                     }}
                   />
                   <span className="text-xs font-mono tabular-nums text-neutral-600 dark:text-[#a1a1a6] w-11 text-right shrink-0">
@@ -256,7 +256,7 @@ export function SettingsPage({
                 <select
                   value={settings.language || 'es'}
                   onChange={(e) => onUpdateSetting('language', e.target.value)}
-                  className="h-8 px-3 rounded-lg text-xs font-medium bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-emerald-500 cursor-pointer"
+                  className="h-8 px-3 rounded-lg text-xs font-medium bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-orange-500 cursor-pointer"
                 >
                   <option value="es">Español (Spanish)</option>
                   <option value="en">English (Inglés)</option>
@@ -289,8 +289,8 @@ export function SettingsPage({
             <section className="dh-surface-card bg-white dark:bg-[#19191b] border border-black/[0.08] dark:border-white/[0.08] rounded-xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col gap-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center shrink-0 text-emerald-600 dark:text-emerald-400">
-                    <Disc3 className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/25 flex items-center justify-center shrink-0 overflow-hidden p-1">
+                    <img src="./tupaq.png" alt="TUPAQ" className="w-full h-full object-contain" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -310,20 +310,20 @@ export function SettingsPage({
                   onClick={onCheckUpdates}
                   className="h-8 px-3 rounded-lg text-xs font-medium bg-white hover:bg-[#f4f4f5] dark:bg-[#232326] dark:hover:bg-[#2c2c30] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.09] inline-flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98]"
                 >
-                  <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
+                  <RefreshCw className="w-3.5 h-3.5 text-orange-500" />
                   <span>{t('settings.checkUpdates')}</span>
                 </button>
               </div>
 
               {updates?.update_available && updates?.url && (
-                <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-3 py-2 flex items-center justify-between gap-2">
-                  <span className="text-xs text-emerald-800 dark:text-emerald-200 font-medium">
+                <div className="rounded-lg bg-orange-500/10 border border-orange-500/25 px-3 py-2 flex items-center justify-between gap-2">
+                  <span className="text-xs text-orange-800 dark:text-orange-200 font-medium">
                     Nueva versión disponible: {updates.latest}
                   </span>
                   <button
                     type="button"
                     onClick={() => window.electronAPI?.openExternalUrl?.(updates.url)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-orange-700 dark:text-orange-300 hover:underline cursor-pointer"
                   >
                     <span>GitHub</span>
                     <ExternalLink className="w-3 h-3" />
@@ -374,7 +374,7 @@ export function SettingsPage({
                     onClick={onPickLibraryFolder}
                     className="h-8 px-3 rounded-lg text-xs font-medium bg-white hover:bg-[#f4f4f5] dark:bg-[#232326] dark:hover:bg-[#2c2c30] text-neutral-800 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] inline-flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-[0.98]"
                   >
-                    <FolderOpen className="w-3.5 h-3.5 text-emerald-500" />
+                    <FolderOpen className="w-3.5 h-3.5 text-orange-500" />
                     <span>{t('settings.change')}</span>
                   </button>
                 </div>
@@ -393,7 +393,7 @@ export function SettingsPage({
                 <select
                   value={settings.exportStructure || 'flat'}
                   onChange={(e) => onUpdateSetting('exportStructure', e.target.value)}
-                  className="h-8 px-3 rounded-lg text-xs font-medium bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-emerald-500 cursor-pointer"
+                  className="h-8 px-3 rounded-lg text-xs font-medium bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-orange-500 cursor-pointer"
                 >
                   <option value="flat">{t('settings.orgFlat')}</option>
                   <option value="artist_album">{t('settings.orgArtist')}</option>
@@ -449,7 +449,7 @@ export function SettingsPage({
                 <select
                   value={settings.convertCodec || 'alac'}
                   onChange={(e) => onUpdateSetting('convertCodec', e.target.value)}
-                  className="h-8 px-3 rounded-lg text-xs font-medium bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-emerald-500 cursor-pointer"
+                  className="h-8 px-3 rounded-lg text-xs font-medium bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-orange-500 cursor-pointer"
                 >
                   <option value="alac">ALAC · Lossless (M4A)</option>
                   <option value="aac">AAC · 256 kbps (M4A)</option>
@@ -463,7 +463,7 @@ export function SettingsPage({
                 <button
                   type="button"
                   onClick={onPickFfmpeg}
-                  className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer shrink-0"
+                  className="text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline cursor-pointer shrink-0"
                 >
                   {t('settings.change')}
                 </button>

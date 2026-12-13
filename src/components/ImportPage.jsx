@@ -110,7 +110,7 @@ export function ImportPage({
           onClick={() => setHistoryOpen(true)}
           className="h-8 px-3 rounded-lg text-xs font-medium bg-white hover:bg-[#f4f4f5] dark:bg-[#19191b] dark:hover:bg-[#232325] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] inline-flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98]"
         >
-          <History className="w-3.5 h-3.5 text-emerald-500" />
+          <History className="w-3.5 h-3.5 text-orange-500" />
           <span>{t('import.history')}</span>
         </button>
       </div>
@@ -121,11 +121,11 @@ export function ImportPage({
           className={cn(
             'lg:col-span-8 dh-surface-card rounded-2xl p-5 border border-dashed flex flex-col items-center justify-center text-center transition-colors',
             dragging
-              ? 'bg-emerald-500/10 border-emerald-500'
+              ? 'bg-orange-500/10 border-orange-500'
               : 'bg-white dark:bg-[#19191b] border-black/[0.14] dark:border-white/[0.14]'
           )}
         >
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-2.5">
+          <div className="w-10 h-10 rounded-xl bg-orange-500/12 border border-orange-500/25 flex items-center justify-center text-orange-600 dark:text-orange-400 mb-2.5">
             <Upload className="w-5 h-5" />
           </div>
           <h3 className="text-sm font-semibold text-neutral-900 dark:text-[#ededed]">{t('import.dropTitle')}</h3>
@@ -134,7 +134,7 @@ export function ImportPage({
             <button
               type="button"
               onClick={onPickFiles}
-              className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-[#06150e] inline-flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98]"
+              className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-500 dark:bg-orange-500 dark:hover:bg-orange-400 text-white dark:text-[#06150e] inline-flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98]"
             >
               <FileAudio className="w-3.5 h-3.5" />
               <span>{t('import.pickFiles')}</span>
@@ -144,7 +144,7 @@ export function ImportPage({
               onClick={onPickFolder}
               className="h-8 px-3.5 rounded-lg text-xs font-medium bg-white hover:bg-[#f4f4f5] dark:bg-[#232326] dark:hover:bg-[#2b2b30] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.09] inline-flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98]"
             >
-              <FolderOpen className="w-3.5 h-3.5 text-emerald-500" />
+              <FolderOpen className="w-3.5 h-3.5 text-orange-500" />
               <span>{t('import.pickFolder')}</span>
             </button>
           </div>
@@ -159,7 +159,7 @@ export function ImportPage({
               {['M4A', 'ALAC', 'AAC', 'MP3', 'WAV', 'AIFF'].map((code) => (
                 <span
                   key={code}
-                  className="py-1 rounded-lg text-center font-mono text-[11px] font-semibold bg-[#f4f4f5] dark:bg-[#111113] text-neutral-700 dark:text-emerald-300 border border-black/[0.06] dark:border-white/[0.07]"
+                  className="py-1 rounded-lg text-center font-mono text-[11px] font-semibold bg-[#f4f4f5] dark:bg-[#111113] text-neutral-700 dark:text-orange-300 border border-black/[0.06] dark:border-white/[0.07]"
                 >
                   {code}
                 </span>
@@ -182,7 +182,7 @@ export function ImportPage({
                 {tracks.length}
               </span>
               {queue?.preparing && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1 text-[11px] text-orange-600 dark:text-orange-400">
                   <Loader2 className="w-3 h-3 animate-spin" />
                   <span>
                     {queue.progress?.done || 0}/{queue.progress?.total || 0}
@@ -201,7 +201,7 @@ export function ImportPage({
                 }}
                 className="h-7 px-2.5 rounded-lg text-xs bg-white dark:bg-[#19191b] text-neutral-700 dark:text-[#d4d4d8] border border-black/[0.08] dark:border-white/[0.08] inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
               >
-                <Tag className="w-3 h-3 text-emerald-500" />
+                <Tag className="w-3 h-3 text-orange-500" />
                 <span>Editar</span>
               </button>
               <button
@@ -253,16 +253,16 @@ export function ImportPage({
                     className={cn(
                       'group flex items-center justify-between gap-3 px-3 py-2 rounded-xl border transition-colors cursor-pointer',
                       selected
-                        ? 'bg-emerald-500/[0.09] border-emerald-500/40'
+                        ? 'bg-orange-500/[0.09] border-orange-500/40'
                         : 'bg-white dark:bg-[#19191b] border-black/[0.07] dark:border-white/[0.07] hover:border-black/[0.14] dark:hover:border-white/[0.14]'
                     )}
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                      <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-orange-500/10 border border-orange-500/20 flex items-center justify-center shrink-0">
                         {imgSrc ? (
                           <img src={imgSrc} alt="" className="w-full h-full object-cover" />
                         ) : (
-                          <Music2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                          <Music2 className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                         )}
                         <button
                           type="button"
@@ -336,7 +336,7 @@ export function ImportPage({
               type="button"
               disabled={!device?.connected || tracks.length === 0 || transfer?.active}
               onClick={onStartImport}
-              className="w-full h-9 px-4 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-[#06150e] inline-flex items-center justify-center gap-2 shadow-[0_2px_8px_rgba(16,185,129,0.28)] transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="w-full h-9 px-4 rounded-xl text-xs font-semibold bg-orange-600 hover:bg-orange-500 dark:bg-orange-500 dark:hover:bg-orange-400 text-white dark:text-[#06150e] inline-flex items-center justify-center gap-2 shadow-[0_2px_8px_rgba(249,115,22,0.28)] transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {transfer?.active && transfer?.mode === 'import' ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -360,9 +360,9 @@ export function ImportPage({
                       className={cn(
                         'w-2 h-2 rounded-full shrink-0',
                         current
-                          ? 'bg-emerald-400 animate-pulse'
+                          ? 'bg-orange-400 animate-pulse'
                           : done
-                            ? 'bg-emerald-500'
+                            ? 'bg-orange-500'
                             : 'bg-neutral-300 dark:bg-[#3f3f46]'
                       )}
                     />
@@ -410,7 +410,7 @@ export function ImportPage({
                 onEditTrack(editDraft.id, editDraft);
                 setEditOpen(false);
               }}
-              className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-emerald-600 dark:bg-emerald-500 text-white dark:text-[#06150e] cursor-pointer"
+              className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-orange-600 dark:bg-orange-500 text-white dark:text-[#06150e] cursor-pointer"
             >
               Guardar cambios
             </button>
@@ -432,7 +432,7 @@ export function ImportPage({
               <input
                 value={editDraft[key] ?? ''}
                 onChange={(e) => setEditDraft((p) => ({ ...p, [key]: e.target.value }))}
-                className="h-8 px-3 rounded-lg bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-emerald-500"
+                className="h-8 px-3 rounded-lg bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-orange-500"
               />
             </div>
           ))}
@@ -445,7 +445,7 @@ export function ImportPage({
               }}
               className="h-8 px-3 rounded-lg text-xs font-medium bg-white dark:bg-[#232326] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.09] inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <ImageIcon className="w-3.5 h-3.5 text-emerald-500" />
+              <ImageIcon className="w-3.5 h-3.5 text-orange-500" />
               <span>{editDraft.custom_artwork_path ? 'Portada personalizada lista' : 'Elegir portada…'}</span>
             </button>
           </div>
@@ -469,7 +469,7 @@ export function ImportPage({
                 className="p-3 rounded-xl bg-[#fafafa] dark:bg-[#131315] border border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-orange-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="font-semibold text-neutral-900 dark:text-[#ededed] uppercase">{h.mode}</span>
                     <p className="text-[11px] text-neutral-500 dark:text-[#a1a1a6] truncate">

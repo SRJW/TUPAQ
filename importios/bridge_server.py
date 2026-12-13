@@ -74,7 +74,7 @@ DEFAULT_SETTINGS = {
     'theme': 'dark',
     'glassMode': 'frosted',
     'glassFrost': 20,
-    'glassScene': 'emerald',
+    'glassScene': 'tupaq',
     'language': 'es',
     'reduceMotion': False,
     'reduceTransparency': False,
@@ -622,7 +622,7 @@ class BridgeEngine:
                     if self.connection_token:
                         info['_device_token'] = self.connection_token
                     self.device_details = info
-                    self.playlists = playlists or info.get('playlists') or []
+                    self.playlists = info.pop('_playlists', None) or playlists or info.get('playlists') or []
                     self.library_tracks = tracks
                     self.library_by_id = {str(t.get('id')): t for t in tracks}
                     self.library_ready = True
@@ -1250,17 +1250,19 @@ class BridgeEngine:
 
         try:
             if action == 'list_apps':
-                apps = run_app_action('list_apps') or []
+                res = run_app_action('list_apps') or {}
+                apps = res.get('apps') if isinstance(res, dict) else (res or [])
                 with self._lock:
-                    self.app_list = apps
-                    if apps and not self.app_current_bundle:
+                    self.app_list = list(apps)
+                    if apps and (not self.app_current_bundle or not any(a.get('bundle_id') == self.app_current_bundle for a in apps)):
                         self.app_current_bundle = apps[0]['bundle_id']
                         self.app_current_path = ''
                 self.add_log('info', f'Found {len(apps)} iOS app(s) with File Sharing enabled.')
                 if self.app_current_bundle:
-                    entries = run_app_action('list_folder', self.app_current_bundle, self.app_current_path) or []
+                    folder_res = run_app_action('list_folder', self.app_current_bundle, self.app_current_path) or {}
+                    entries = folder_res.get('entries') if isinstance(folder_res, dict) else (folder_res or [])
                     with self._lock:
-                        self.app_entries = entries
+                        self.app_entries = list(entries)
                     self._schedule_app_metadata(self.app_current_bundle, entries)
                 return {'apps': apps}
 
@@ -1268,31 +1270,38 @@ class BridgeEngine:
             target_rel = normalize_relative(relative) if relative else ''
 
             if action == 'list_folder':
-                entries = run_app_action('list_folder', target_bundle, target_rel) or []
+                folder_res = run_app_action('list_folder', target_bundle, target_rel) or {}
+                entries = folder_res.get('entries') if isinstance(folder_res, dict) else (folder_res or [])
                 with self._lock:
                     self.app_current_bundle = target_bundle
                     self.app_current_path = target_rel
-                    self.app_entries = entries
+                    self.app_entries = list(entries)
                 self._schedule_app_metadata(target_bundle, entries)
                 return {'entries': len(entries)}
 
+            updated_entries = None
             if action == 'mkdir':
                 name = payload.get('name') or ''
-                run_app_action('mkdir', target_bundle, target_rel, {'name': name})
+                res = run_app_action('create_folder', target_bundle, target_rel, name) or {}
+                updated_entries = res.get('entries')
                 self.add_log('success', f"Created folder '{name}' in {target_bundle}.")
             elif action == 'rename':
-                run_app_action('rename', target_bundle, payload.get('target') or target_rel, {'new_name': payload.get('newName') or ''})
-                self.add_log('success', f"Renamed item to '{payload.get('newName')}'.")
+                item_rel = payload.get('target') or target_rel
+                new_name = payload.get('newName') or ''
+                res = run_app_action('rename', target_bundle, target_rel, (item_rel, new_name)) or {}
+                updated_entries = res.get('entries')
+                self.add_log('success', f"Renamed item to '{new_name}'.")
             elif action == 'delete':
                 rels = payload.get('paths') or []
-                res = run_app_action('delete', target_bundle, target_rel, {'paths': rels})
+                res = run_app_action('delete', target_bundle, target_rel, rels) or {}
+                updated_entries = res.get('entries')
                 self.add_log('success', f"Deleted {len(rels)} item(s) from {target_bundle}.")
                 self.bus.publish('toast', {'type': 'success', 'body': f'{len(rels)} elemento(s) eliminados.'})
-                _ = res
             elif action == 'upload':
                 local_paths = [Path(p) for p in (payload.get('localPaths') or []) if p]
                 policy = payload.get('conflictPolicy') or 'skip'
-                res = run_app_action('upload', target_bundle, target_rel, {'paths': local_paths, 'conflict_policy': policy})
+                res = run_app_action('upload', target_bundle, target_rel, {'paths': local_paths, 'conflict_policy': policy}) or {}
+                updated_entries = res.get('entries')
                 msg = f"Subidos a {target_bundle}: {res.get('uploaded', len(local_paths))} archivo(s)."
                 self.add_log('success', msg)
                 self.bus.publish('toast', {'type': 'success', 'body': msg})
@@ -1300,7 +1309,7 @@ class BridgeEngine:
                 rels = payload.get('paths') or []
                 dest = Path(payload.get('destination') or self.settings.get('libraryPath'))
                 policy = payload.get('conflictPolicy') or 'skip'
-                res = run_app_action('export', target_bundle, target_rel, {'paths': rels, 'destination': dest, 'conflict_policy': policy})
+                res = run_app_action('export', target_bundle, target_rel, {'items': rels, 'destination': dest, 'conflict_policy': policy}) or {}
                 msg = f"Exportados {res.get('exported', len(rels))} elemento(s) a {dest.name}."
                 self.add_log('success', msg)
                 self.bus.publish('toast', {'type': 'success', 'body': msg})
@@ -1308,10 +1317,10 @@ class BridgeEngine:
                 rels = payload.get('paths') or []
                 allow_conv = bool(self.settings.get('convertAudio', False))
                 res = run_app_action('stage_music', target_bundle, target_rel, {
-                    'paths': rels,
+                    'items': rels,
                     'destination': self.temp_dir,
                     'allow_convert': allow_conv,
-                })
+                }) or {}
                 staged_files = [str(p) for p in (res.get('files') or [])]
                 if staged_files:
                     with self._lock:
@@ -1323,12 +1332,13 @@ class BridgeEngine:
             else:
                 raise ValueError(f'Acción de archivos no reconocida: {action}')
 
-            # Refresh current folder after mutating operations
             if target_bundle:
-                entries = run_app_action('list_folder', target_bundle, self.app_current_path) or []
+                if updated_entries is None:
+                    folder_res = run_app_action('list_folder', target_bundle, self.app_current_path) or {}
+                    updated_entries = folder_res.get('entries') if isinstance(folder_res, dict) else (folder_res or [])
                 with self._lock:
-                    self.app_entries = entries
-                self._schedule_app_metadata(target_bundle, entries)
+                    self.app_entries = list(updated_entries or [])
+                self._schedule_app_metadata(target_bundle, self.app_entries)
             return {'ok': True}
         finally:
             with self._lock:
@@ -1695,6 +1705,9 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     if args.smoke_self_test:
+        from . import deletion, diagnostics, metadata_update, reconciliation, recovery, transfers
+        from .sync import artwork as sync_artwork, catalogue as sync_catalogue, lyrics as sync_lyrics, protocol as sync_protocol
+        _ = (deletion, diagnostics, metadata_update, reconciliation, recovery, transfers, sync_artwork, sync_catalogue, sync_lyrics, sync_protocol)
         server, engine, tok = create_bridge_server(port=0, auto_poll=False, synthetic=True)
         try:
             snap = engine.snapshot()

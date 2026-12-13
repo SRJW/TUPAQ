@@ -94,6 +94,23 @@ class BridgeServerTests(unittest.TestCase):
         _, snap = self._get('/api/state')
         self.assertNotIn('CarpetaPrueba', [e['name'] for e in snap['apps']['entries']])
 
+    def test_app_files_unwraps_real_run_app_action_dict_responses(self):
+        from unittest.mock import patch
+        self.engine.connection_token = 'real-usb-token'
+        with patch('importios.bridge_server.run_app_action') as mock_run:
+            mock_run.side_effect = [
+                {'action': 'list_apps', 'apps': [{'bundle_id': 'com.vlc.ios', 'name': 'VLC'}]},
+                {'action': 'list_folder', 'bundle_id': 'com.vlc.ios', 'relative': '', 'entries': [
+                    {'name': 'Tema.mp3', 'relative': 'Tema.mp3', 'kind': 'file', 'size': 1024}
+                ]},
+            ]
+            status, _ = self._post('/api/apps/action', {'action': 'list_apps'})
+            self.assertEqual(status, 200)
+            _, snap = self._get('/api/state')
+            self.assertEqual(snap['apps']['apps'], [{'bundle_id': 'com.vlc.ios', 'name': 'VLC'}])
+            self.assertEqual(snap['apps']['currentBundle'], 'com.vlc.ios')
+            self.assertEqual([e['name'] for e in snap['apps']['entries']], ['Tema.mp3'])
+
 
 if __name__ == '__main__':
     unittest.main()

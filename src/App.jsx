@@ -47,7 +47,7 @@ function NavItem({ icon: Icon, label, active, badgeCount = 0, onClick }) {
       className={cn(
         'group relative flex items-center justify-between h-9 px-3 rounded-lg text-[13px] transition-colors duration-150 whitespace-nowrap cursor-pointer border border-transparent text-left active:scale-[0.98]',
         active
-          ? 'text-emerald-900 dark:text-emerald-200 font-medium'
+          ? 'text-orange-900 dark:text-orange-200 font-medium'
           : 'text-neutral-600 dark:text-[#a1a1a6] font-normal hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-neutral-900 dark:hover:text-[#ededed]'
       )}
     >
@@ -59,7 +59,7 @@ function NavItem({ icon: Icon, label, active, badgeCount = 0, onClick }) {
           className={cn(
             'w-4 h-4 stroke-[1.75] shrink-0 transition-colors',
             active
-              ? 'text-emerald-600 dark:text-emerald-400'
+              ? 'text-orange-600 dark:text-orange-400'
               : 'text-neutral-500 dark:text-[#85858b] group-hover:text-neutral-800 dark:group-hover:text-[#ededed]'
           )}
         />
@@ -67,7 +67,7 @@ function NavItem({ icon: Icon, label, active, badgeCount = 0, onClick }) {
       </span>
 
       {badgeCount > 0 && (
-        <span className="relative z-10 px-1.5 py-0.2 rounded-full text-[10.5px] font-mono font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+        <span className="relative z-10 px-1.5 py-0.2 rounded-full text-[10.5px] font-mono font-semibold bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30">
           {badgeCount}
         </span>
       )}
@@ -104,7 +104,7 @@ export default function App() {
     applyLiquidGlass({
       glassMode: s.glassMode || 'frosted',
       glassFrost: s.glassFrost,
-      glassScene: s.glassScene || 'emerald',
+      glassScene: s.glassScene || 'tupaq',
       reduceTransparency: Boolean(s.reduceTransparency),
     });
   }, []);
@@ -192,7 +192,7 @@ export default function App() {
     theme: 'dark',
     glassMode: 'frosted',
     glassFrost: 20,
-    glassScene: 'emerald',
+    glassScene: 'tupaq',
     language: 'es',
     showRightMonitor: true,
     showLiveLogs: true,
@@ -335,12 +335,14 @@ export default function App() {
         className="h-10 w-full dh-glass-header border-b flex items-center justify-between pl-4 pr-0 select-none drag-region shrink-0 z-40"
       >
         <div className="flex items-center gap-2.5 no-drag-region">
-          <span className="w-6 h-6 rounded-md bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center shrink-0">
-            <Disc3 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-          </span>
+          <img
+            src="./tupaq.png"
+            alt="TUPAQ"
+            className="w-6 h-6 rounded-md object-contain shrink-0"
+          />
           <div className="flex items-baseline gap-2">
             <span className="font-semibold text-[15px] tracking-tight leading-none text-neutral-900 dark:text-[#ededed]">
-              <span className="text-emerald-600 dark:text-emerald-400">TU</span>PAQ
+              <span className="text-orange-600 dark:text-orange-400">TU</span>PAQ
             </span>
             <span className="text-xs text-neutral-500 dark:text-[#85858b] font-normal leading-none hidden sm:inline">
               {t('header.subtitle')}
@@ -358,7 +360,7 @@ export default function App() {
               className={cn(
                 'h-7 px-2 rounded-md text-[11px] inline-flex items-center gap-1 transition-colors cursor-pointer',
                 settings.showLiveLogs !== false
-                  ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                  ? 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
                   : 'text-neutral-500 dark:text-[#85858b] hover:bg-black/[0.05] dark:hover:bg-white/[0.06]'
               )}
             >
@@ -371,7 +373,7 @@ export default function App() {
               className={cn(
                 'h-7 px-2 rounded-md text-[11px] hidden xl:inline-flex items-center gap-1 transition-colors cursor-pointer',
                 settings.showRightMonitor !== false
-                  ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                  ? 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
                   : 'text-neutral-500 dark:text-[#85858b] hover:bg-black/[0.05] dark:hover:bg-white/[0.06]'
               )}
             >
@@ -508,14 +510,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('diagnostics')}
-              className="mt-3 w-full text-left rounded-xl p-3 bg-white/80 dark:bg-[#19191b]/90 border border-black/[0.07] dark:border-white/[0.08] hover:border-emerald-500/35 transition-colors cursor-pointer"
+              className="mt-3 w-full text-left rounded-xl p-3 bg-white/80 dark:bg-[#19191b]/90 border border-black/[0.07] dark:border-white/[0.08] hover:border-orange-500/35 transition-colors cursor-pointer"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-900 dark:text-[#ededed] truncate">
-                  <span className={cn('w-2 h-2 rounded-full shrink-0', device.connected ? 'bg-emerald-500' : 'bg-neutral-400')} />
+                  <span className={cn('w-2 h-2 rounded-full shrink-0', device.connected ? 'bg-orange-500' : 'bg-neutral-400')} />
                   <span className="truncate">{device.connected ? device.name || 'iPhone' : t('monitor.disconnected')}</span>
                 </span>
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
+                <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-orange-500/12 text-orange-700 dark:text-orange-300 border border-orange-500/25 shrink-0">
                   USB
                 </span>
               </div>
@@ -537,10 +539,10 @@ export default function App() {
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                className="mx-5 mt-3 px-4 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 shrink-0"
+                className="mx-5 mt-3 px-4 py-2.5 rounded-xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-between gap-3 shrink-0"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between text-xs font-medium text-emerald-950 dark:text-emerald-200 mb-1">
+                  <div className="flex items-center justify-between text-xs font-medium text-orange-950 dark:text-orange-200 mb-1">
                     <span className="truncate">{transfer.progress?.label || 'Procesando…'}</span>
                     <span className="font-mono tabular-nums ml-2">
                       {Math.round(((transfer.progress?.value || 0) / Math.max(1, transfer.progress?.total || 100)) * 100)}%
@@ -548,7 +550,7 @@ export default function App() {
                   </div>
                   <div className="w-full h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-emerald-500 transition-[width] duration-200"
+                      className="h-full rounded-full bg-orange-500 transition-[width] duration-200"
                       style={{
                         width: `${Math.min(
                           100,
@@ -804,11 +806,11 @@ export default function App() {
         {inspectedTrack && (
           <div className="flex flex-col gap-4 text-xs">
             <div className="flex items-start gap-4">
-              <div className="w-24 h-24 rounded-xl overflow-hidden bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+              <div className="w-24 h-24 rounded-xl overflow-hidden bg-orange-500/10 border border-orange-500/20 flex items-center justify-center shrink-0">
                 {inspectedTrack.artwork_data_url ? (
                   <img src={inspectedTrack.artwork_data_url} alt="" className="w-full h-full object-cover" />
                 ) : (
-                  <Music2 className="w-8 h-8 text-emerald-500" />
+                  <Music2 className="w-8 h-8 text-orange-500" />
                 )}
               </div>
               <div className="flex-1 min-w-0 flex flex-col gap-1.5">

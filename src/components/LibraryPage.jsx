@@ -150,7 +150,7 @@ export function LibraryPage({
               {t('library.title')}
             </h1>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-mono bg-white dark:bg-[#19191b] text-neutral-600 dark:text-[#a1a1a6] border border-black/[0.08] dark:border-white/[0.08]">
-              <span className={cn('w-1.5 h-1.5 rounded-full', device?.connected ? 'bg-emerald-500' : 'bg-neutral-400')} />
+              <span className={cn('w-1.5 h-1.5 rounded-full', device?.connected ? 'bg-orange-500' : 'bg-neutral-400')} />
               <span>{device?.connected ? device?.name || 'iPhone' : t('monitor.disconnected')}</span>
               <span className="opacity-60">·</span>
               <span>{tracks.length} tracks</span>
@@ -166,7 +166,7 @@ export function LibraryPage({
             disabled={device?.libraryLoading}
             className="h-8 px-3 rounded-lg text-xs font-medium bg-white hover:bg-[#f4f4f5] dark:bg-[#19191b] dark:hover:bg-[#232325] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] inline-flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-50"
           >
-            <RefreshCw className={cn('w-3.5 h-3.5', device?.libraryLoading && 'animate-spin text-emerald-500')} />
+            <RefreshCw className={cn('w-3.5 h-3.5', device?.libraryLoading && 'animate-spin text-orange-500')} />
             <span>{t('library.refresh')}</span>
           </button>
 
@@ -176,7 +176,7 @@ export function LibraryPage({
             onClick={() => onExportPc(Array.from(selectedIds))}
             className="h-8 px-3 rounded-lg text-xs font-medium bg-white hover:bg-[#f4f4f5] dark:bg-[#19191b] dark:hover:bg-[#232325] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] inline-flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed"
           >
-            <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <Download className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
             <span>{t('library.exportPc')}</span>
           </button>
 
@@ -206,7 +206,7 @@ export function LibraryPage({
           <button
             type="button"
             onClick={onGoImport}
-            className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-[#06150e] inline-flex items-center gap-1.5 shadow-[0_1px_2px_rgba(16,185,129,0.25)] transition-colors cursor-pointer active:scale-[0.98]"
+            className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-500 dark:bg-orange-500 dark:hover:bg-orange-400 text-white dark:text-[#06150e] inline-flex items-center gap-1.5 shadow-[0_1px_2px_rgba(249,115,22,0.25)] transition-colors cursor-pointer active:scale-[0.98]"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.2]" />
             <span>{t('library.addSongs')}</span>
@@ -233,14 +233,14 @@ export function LibraryPage({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('library.searchPlaceholder')}
-            className="w-full h-8 pl-8 pr-3 rounded-lg text-xs bg-white dark:bg-[#19191b] text-neutral-900 dark:text-[#ededed] placeholder:text-neutral-400 dark:placeholder:text-[#73737a] border border-black/[0.08] dark:border-white/[0.08] outline-none focus:border-emerald-500 transition-colors"
+            className="w-full h-8 pl-8 pr-3 rounded-lg text-xs bg-white dark:bg-[#19191b] text-neutral-900 dark:text-[#ededed] placeholder:text-neutral-400 dark:placeholder:text-[#73737a] border border-black/[0.08] dark:border-white/[0.08] outline-none focus:border-orange-500 transition-colors"
           />
         </div>
 
         <select
           value={formatFilter}
           onChange={(e) => setFormatFilter(e.target.value)}
-          className="h-8 px-2.5 rounded-lg text-xs bg-white dark:bg-[#19191b] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] outline-none focus:border-emerald-500 cursor-pointer"
+          className="h-8 px-2.5 rounded-lg text-xs bg-white dark:bg-[#19191b] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] outline-none focus:border-orange-500 cursor-pointer"
         >
           <option value="ALL">{t('library.allFormats')}</option>
           {formats.map((f) => (
@@ -253,7 +253,7 @@ export function LibraryPage({
         <select
           value={playlistFilter}
           onChange={(e) => setPlaylistFilter(e.target.value)}
-          className="h-8 px-2.5 rounded-lg text-xs bg-white dark:bg-[#19191b] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] outline-none focus:border-emerald-500 cursor-pointer"
+          className="h-8 px-2.5 rounded-lg text-xs bg-white dark:bg-[#19191b] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] outline-none focus:border-orange-500 cursor-pointer"
         >
           <option value="ALL">{t('library.allPlaylists')}</option>
           {dupSet.size > 0 && (
@@ -273,7 +273,7 @@ export function LibraryPage({
       <div className="flex-1 min-h-0 dh-surface-card bg-white/60 dark:bg-[#141416]/70 border border-black/[0.08] dark:border-white/[0.08] rounded-2xl p-2.5 flex flex-col overflow-hidden">
         {filteredTracks.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-600 dark:text-orange-400 mb-3">
               <Music2 className="w-6 h-6" />
             </div>
             <h3 className="text-sm font-semibold text-neutral-900 dark:text-[#ededed]">{t('library.emptyTitle')}</h3>
@@ -296,7 +296,7 @@ export function LibraryPage({
                   className={cn(
                     'group flex items-center justify-between gap-3 px-3 py-2 rounded-xl border transition-colors cursor-pointer',
                     checked
-                      ? 'bg-emerald-500/[0.08] dark:bg-emerald-500/[0.11] border-emerald-600/35 dark:border-emerald-500/35'
+                      ? 'bg-orange-500/[0.08] dark:bg-orange-500/[0.11] border-orange-600/35 dark:border-orange-500/35'
                       : 'bg-white dark:bg-[#19191b] border-black/[0.07] dark:border-white/[0.07] hover:border-black/[0.14] dark:hover:border-white/[0.14]'
                   )}
                 >
@@ -304,11 +304,11 @@ export function LibraryPage({
                     <CleanCheckbox checked={checked} onChange={() => toggleTrack(id)} />
 
                     {/* Squircle Artwork / Coloured Badge */}
-                    <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                    <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-orange-500/10 border border-orange-500/20 flex items-center justify-center shrink-0">
                       {imgSrc ? (
                         <img src={imgSrc} alt="" className="w-full h-full object-cover" loading="lazy" />
                       ) : (
-                        <Music2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        <Music2 className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                       )}
                       {tr.usb_exists && (
                         <button
@@ -381,17 +381,17 @@ export function LibraryPage({
                   className={cn(
                     'text-left rounded-xl p-3 border transition-all cursor-pointer flex flex-col gap-2.5',
                     allInCol
-                      ? 'bg-emerald-500/10 border-emerald-500/40'
-                      : 'bg-white dark:bg-[#19191b] border-black/[0.07] dark:border-white/[0.08] hover:border-emerald-500/35'
+                      ? 'bg-orange-500/10 border-orange-500/40'
+                      : 'bg-white dark:bg-[#19191b] border-black/[0.07] dark:border-white/[0.08] hover:border-orange-500/35'
                   )}
                 >
-                  <div className="w-full aspect-square rounded-lg overflow-hidden bg-emerald-500/10 border border-black/[0.05] dark:border-white/[0.06] flex items-center justify-center">
+                  <div className="w-full aspect-square rounded-lg overflow-hidden bg-orange-500/10 border border-black/[0.05] dark:border-white/[0.06] flex items-center justify-center">
                     {imgSrc ? (
                       <img src={imgSrc} alt="" className="w-full h-full object-cover" loading="lazy" />
                     ) : viewMode === 'albums' ? (
-                      <Disc3 className="w-9 h-9 text-emerald-600 dark:text-emerald-400 opacity-75" />
+                      <Disc3 className="w-9 h-9 text-orange-600 dark:text-orange-400 opacity-75" />
                     ) : (
-                      <User className="w-9 h-9 text-emerald-600 dark:text-emerald-400 opacity-75" />
+                      <User className="w-9 h-9 text-orange-600 dark:text-orange-400 opacity-75" />
                     )}
                   </div>
                   <div className="min-w-0">
@@ -461,7 +461,7 @@ export function LibraryPage({
                 });
                 setAppModalOpen(false);
               }}
-              className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-emerald-600 dark:bg-emerald-500 text-white dark:text-[#06150e] cursor-pointer disabled:opacity-45"
+              className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-orange-600 dark:bg-orange-500 text-white dark:text-[#06150e] cursor-pointer disabled:opacity-45"
             >
               Copiar al iPhone
             </button>
@@ -491,7 +491,7 @@ export function LibraryPage({
               value={targetSubfolder}
               onChange={(e) => setTargetSubfolder(e.target.value)}
               placeholder="Ej.: Música Lossless"
-              className="h-9 px-3 rounded-lg bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-emerald-500"
+              className="h-9 px-3 rounded-lg bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-orange-500"
             />
           </div>
 

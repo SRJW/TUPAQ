@@ -30,7 +30,7 @@ export function LiveLogsConsole({ logs = [], onClear, t }) {
     <div className="dh-surface-card bg-white dark:bg-[#19191b] border border-black/[0.08] dark:border-white/[0.08] rounded-xl p-3.5 h-[148px] shadow-[0_1px_2px_rgba(0,0,0,0.04)] shrink-0 flex flex-col transition-colors">
       <div className="flex items-center justify-between mb-2 shrink-0">
         <div className="flex items-center gap-2">
-          <Terminal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <Terminal className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
           <h4 className="font-medium text-neutral-900 dark:text-[#ededed] text-xs">{t('logs.title')}</h4>
           <span className="px-1.5 py-0.2 rounded text-[10px] font-mono tabular-nums bg-[#f4f4f5] dark:bg-[#232326] text-neutral-500 dark:text-[#85858b]">
             {logs.length}
@@ -54,8 +54,8 @@ export function LiveLogsConsole({ logs = [], onClear, t }) {
           >
             {copied ? (
               <>
-                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-emerald-700 dark:text-emerald-400 font-medium">{t('logs.copied')}</span>
+                <Check className="w-3 h-3 text-orange-600 dark:text-orange-400" />
+                <span className="text-orange-700 dark:text-orange-400 font-medium">{t('logs.copied')}</span>
               </>
             ) : (
               <>
@@ -75,7 +75,7 @@ export function LiveLogsConsole({ logs = [], onClear, t }) {
           {logs.map((log, index) => {
             const statusColor =
               log.type === 'success'
-                ? 'text-emerald-700 dark:text-emerald-400'
+                ? 'text-orange-700 dark:text-orange-400'
                 : log.type === 'pending'
                   ? 'text-sky-700 dark:text-sky-400'
                   : log.type === 'warning'
@@ -86,7 +86,7 @@ export function LiveLogsConsole({ logs = [], onClear, t }) {
 
             const dotColor =
               log.type === 'success'
-                ? 'bg-emerald-500'
+                ? 'bg-orange-500'
                 : log.type === 'pending'
                   ? 'bg-sky-500'
                   : log.type === 'warning'

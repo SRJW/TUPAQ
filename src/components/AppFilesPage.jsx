@@ -160,7 +160,7 @@ export function AppFilesPage({
             onClick={() => onStageToMusic(currentBundle, currentPath, selectedAudioRels)}
             className="h-8 px-3 rounded-lg text-xs font-medium bg-white hover:bg-[#f4f4f5] dark:bg-[#19191b] dark:hover:bg-[#232325] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
           >
-            <Music2 className="w-3.5 h-3.5 text-emerald-500" />
+            <Music2 className="w-3.5 h-3.5 text-orange-500" />
             <span>{t('apps.sendToMusic')}</span>
           </button>
 
@@ -170,7 +170,7 @@ export function AppFilesPage({
             onClick={onListApps}
             className="h-8 px-3 rounded-lg text-xs font-medium bg-white hover:bg-[#f4f4f5] dark:bg-[#19191b] dark:hover:bg-[#232325] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
           >
-            <RefreshCw className={cn('w-3.5 h-3.5', appsState?.busy && 'animate-spin text-emerald-500')} />
+            <RefreshCw className={cn('w-3.5 h-3.5', appsState?.busy && 'animate-spin text-orange-500')} />
             <span>{t('library.refresh')}</span>
           </button>
         </div>
@@ -188,7 +188,7 @@ export function AppFilesPage({
               setSelectedRels(new Set());
               onNavigateFolder(e.target.value, '');
             }}
-            className="flex-1 h-8 px-3 rounded-lg text-xs font-medium bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.09] outline-none focus:border-emerald-500 cursor-pointer"
+            className="flex-1 h-8 px-3 rounded-lg text-xs font-medium bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.09] outline-none focus:border-orange-500 cursor-pointer"
           >
             {apps.length === 0 && <option value="">Pulsa Actualizar para detectar apps con File Sharing</option>}
             {apps.map((a) => (
@@ -218,7 +218,7 @@ export function AppFilesPage({
                 const files = await window.electronAPI?.pickAnyFiles?.();
                 if (files?.length) onUploadLocal(currentBundle, currentPath, files, conflictPolicy);
               }}
-              className="h-8 px-3 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-[#06150e] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+              className="h-8 px-3 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-500 dark:bg-orange-500 dark:hover:bg-orange-400 text-white dark:text-[#06150e] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
             >
               <FilePlus2 className="w-3.5 h-3.5" />
               <span>{t('apps.addFiles')}</span>
@@ -233,7 +233,7 @@ export function AppFilesPage({
               }}
               className="h-8 px-3 rounded-lg text-xs font-medium bg-[#fafafa] hover:bg-[#f0f0f2] dark:bg-[#232326] dark:hover:bg-[#2b2b2f] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
             >
-              <FolderUp className="w-3.5 h-3.5 text-emerald-500" />
+              <FolderUp className="w-3.5 h-3.5 text-orange-500" />
               <span>{t('apps.addFolder')}</span>
             </button>
 
@@ -274,7 +274,7 @@ export function AppFilesPage({
               onClick={() => onExportEntries(currentBundle, currentPath, Array.from(selectedRels), conflictPolicy)}
               className="h-8 px-3 rounded-lg text-xs font-medium bg-[#fafafa] hover:bg-[#f0f0f2] dark:bg-[#232326] dark:hover:bg-[#2b2b2f] text-neutral-800 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.08] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
             >
-              <Download className="w-3.5 h-3.5 text-emerald-500" />
+              <Download className="w-3.5 h-3.5 text-orange-500" />
               <span>{t('apps.export')}</span>
             </button>
           </div>
@@ -301,7 +301,7 @@ export function AppFilesPage({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('apps.searchPlaceholder')}
-              className="w-full h-8 pl-8 pr-3 rounded-lg text-xs bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.09] outline-none focus:border-emerald-500"
+              className="w-full h-8 pl-8 pr-3 rounded-lg text-xs bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.08] dark:border-white/[0.09] outline-none focus:border-orange-500"
             />
           </div>
 
@@ -335,7 +335,7 @@ export function AppFilesPage({
         className={cn(
           'flex-1 min-h-0 dh-surface-card rounded-2xl p-3 border flex flex-col overflow-hidden transition-colors',
           dragging
-            ? 'bg-emerald-500/10 border-emerald-500'
+            ? 'bg-orange-500/10 border-orange-500'
             : 'bg-white/65 dark:bg-[#141416]/75 border-black/[0.08] dark:border-white/[0.08]'
         )}
       >
@@ -378,7 +378,7 @@ export function AppFilesPage({
 
             const badgeStyle =
               cat === 'folder'
-                ? 'bg-emerald-500/12 border-emerald-500/25 text-emerald-600 dark:text-emerald-400'
+                ? 'bg-orange-500/12 border-orange-500/25 text-orange-600 dark:text-orange-400'
                 : cat === 'audio'
                   ? 'bg-teal-500/12 border-teal-500/25 text-teal-600 dark:text-teal-400'
                   : cat === 'video'
@@ -400,7 +400,7 @@ export function AppFilesPage({
                 className={cn(
                   'flex items-center justify-between gap-3 px-3 py-2 rounded-xl border transition-colors cursor-pointer',
                   checked
-                    ? 'bg-emerald-500/[0.08] dark:bg-emerald-500/[0.11] border-emerald-600/35 dark:border-emerald-500/35'
+                    ? 'bg-orange-500/[0.08] dark:bg-orange-500/[0.11] border-orange-600/35 dark:border-orange-500/35'
                     : 'bg-white dark:bg-[#19191b] border-black/[0.07] dark:border-white/[0.07] hover:border-black/[0.14] dark:hover:border-white/[0.14]'
                 )}
               >
@@ -482,7 +482,7 @@ export function AppFilesPage({
                 }
                 setPromptMode('');
               }}
-              className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-emerald-600 dark:bg-emerald-500 text-white dark:text-[#06150e] cursor-pointer disabled:opacity-45"
+              className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-orange-600 dark:bg-orange-500 text-white dark:text-[#06150e] cursor-pointer disabled:opacity-45"
             >
               Confirmar
             </button>
@@ -494,7 +494,7 @@ export function AppFilesPage({
           value={promptValue}
           onChange={(e) => setPromptValue(e.target.value)}
           placeholder="Nombre…"
-          className="w-full h-9 px-3 rounded-lg text-xs bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-emerald-500"
+          className="w-full h-9 px-3 rounded-lg text-xs bg-[#fafafa] dark:bg-[#111113] text-neutral-900 dark:text-[#ededed] border border-black/[0.09] dark:border-white/[0.10] outline-none focus:border-orange-500"
         />
       </GlassModal>
     </div>
