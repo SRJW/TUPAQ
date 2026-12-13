@@ -186,6 +186,7 @@ class BridgeEngine:
         self.transfer_control: TransferControl | None = None
         self.transfer_paused = False
         self._worker_thread: threading.Thread | None = None
+        self._art_thread: threading.Thread | None = None
         self._art_stop = threading.Event()
         self._poll_stop = threading.Event()
 
@@ -700,7 +701,9 @@ class BridgeEngine:
             except Exception:
                 pass
 
-        threading.Thread(target=loader, daemon=True).start()
+        t = threading.Thread(target=loader, daemon=True)
+        self._art_thread = t
+        t.start()
 
     # ------------------------------------------------------------------
     # Track artwork & details inspection
@@ -1136,6 +1139,8 @@ class BridgeEngine:
                     else:
                         outcome = {'exported': len(selected)}
                 else:
+                    if self._art_thread and self._art_thread.is_alive():
+                        self._art_thread.join(timeout=2.5)
                     token = CURRENT_TRANSFER_CONTROL.set(self.transfer_control)
                     try:
                         outcome = run_transfer(mode, selected, destination, on_progress)
@@ -1176,11 +1181,12 @@ class BridgeEngine:
                 self.add_log('warning', msg)
                 self.bus.publish('toast', {'type': 'warning', 'body': msg})
             except TransferError as err:
-                diag = f'TUPAQ {VERSION}\n{err}\nDiagnóstico: {getattr(err, "diagnostic", "transfer:error")}'
+                diag_code = getattr(err, 'diagnostic', 'transfer:error')
+                diag = f'TUPAQ {VERSION}\n{err}\nDiagnóstico: {diag_code}'
                 with self._lock:
                     self.last_diagnostic = diag
-                self.add_log('error', str(err))
-                self.bus.publish('toast', {'type': 'error', 'body': str(err)})
+                self.add_log('error', f'{err} [{diag_code}]')
+                self.bus.publish('toast', {'type': 'error', 'body': f'{err} ({diag_code})'})
             except Exception as err:
                 diag = f'TUPAQ {VERSION}\n{err}\n{traceback.format_exc(limit=3)}'
                 with self._lock:
