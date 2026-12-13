@@ -24,8 +24,13 @@ if (smokeReportPath || previewOutputDir) {
   app.commandLine.appendSwitch('disable-gpu-sandbox');
 }
 
+if (process.platform === 'win32') {
+  app.setAppUserModelId('io.importios.desktop');
+}
+
 let mainWindow = null;
 let pythonProc = null;
+let pythonBridgePromise = null;
 let bridgeInfo = { port: 0, token: crypto.randomBytes(24).toString('hex'), ready: false };
 let isQuitting = false;
 
@@ -208,12 +213,14 @@ function createWindow() {
 
   mainWindow.on('page-title-updated', (e) => e.preventDefault());
 
-  const query = `?port=${bridgeInfo.port}&token=${encodeURIComponent(bridgeInfo.token)}`;
+  const query = bridgeInfo.ready
+    ? `?port=${bridgeInfo.port}&token=${encodeURIComponent(bridgeInfo.token)}`
+    : '';
   if (isDev) {
     mainWindow.loadURL(`http://127.0.0.1:5173/${query}`);
   } else {
     mainWindow.loadFile(path.join(__dirname, '..', 'web-dist', 'index.html'), {
-      search: query,
+      ...(query ? { search: query } : {}),
     });
   }
 
@@ -316,7 +323,12 @@ async function runHeadlessVerification() {
 }
 
 // IPC Handlers
-ipcMain.handle('bridge:get-info', () => bridgeInfo);
+ipcMain.handle('bridge:get-info', async () => {
+  if (!bridgeInfo.ready && pythonBridgePromise) {
+    await pythonBridgePromise;
+  }
+  return bridgeInfo;
+});
 
 ipcMain.handle('window:minimize', () => {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
@@ -426,8 +438,9 @@ ipcMain.handle('clipboard:write-text', (_e, text) => {
 
 app.whenReady().then(async () => {
   try {
-    await startPythonBridge();
+    pythonBridgePromise = startPythonBridge();
     createWindow();
+    await pythonBridgePromise;
     if (smokeReportPath || previewOutputDir) {
       await runHeadlessVerification();
       isQuitting = true;

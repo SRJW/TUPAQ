@@ -1,6 +1,6 @@
 {
   "name": "tupaq-desktop",
-  "version": "0.3.0-preview.60",
+  "version": "0.3.0-preview.61",
   "description": "TUPAQ — Gestor USB de música y archivos para iPhone con interfaz Liquid Glass (Electron 30 + React 19 + motor Python)",
   "author": "TUPAQ Contributors",
   "license": "MIT",
@@ -40,7 +40,7 @@
     "win": {
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
@@ -48,6 +48,16 @@
       ],
       "icon": "importios/assets/tupaq.ico",
       "artifactName": "TUPAQ.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TUPAQ",
+      "runAfterFinish": true
     },
     "mac": {
       "category": "public.app-category.music",

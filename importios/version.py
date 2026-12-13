@@ -1,2 +1,2 @@
 """Current release version."""
-VERSION = '0.3.0-preview.60'
+VERSION = '0.3.0-preview.61'

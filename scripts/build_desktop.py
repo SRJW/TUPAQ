@@ -149,7 +149,7 @@ def build_electron_bundle():
     env['CSC_IDENTITY_AUTO_DISCOVERY'] = 'false'
 
     if system == 'Windows':
-        checked_run([_npx_cmd(), 'electron-builder', '--win', 'portable', '--x64', '--publish', 'never'], cwd=ROOT, env=env)
+        checked_run([_npx_cmd(), 'electron-builder', '--win', 'nsis', '--x64', '--publish', 'never'], cwd=ROOT, env=env)
         built_exe = dist_electron / 'TUPAQ.exe'
         if not built_exe.is_file():
             candidates = list(dist_electron.glob('*.exe'))

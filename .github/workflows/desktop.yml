@@ -30,7 +30,7 @@ jobs:
           - os: windows-2022
             label: Windows 11 · EXE x64
             artifact: TUPAQ-Windows-x64
-            binary: dist/TUPAQ.exe
+            binary: dist-electron/win-unpacked/TUPAQ.exe
             download: dist/TUPAQ.exe
           - os: macos-15
             label: macOS · DMG Apple Silicon
