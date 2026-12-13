@@ -47,7 +47,11 @@ def state(track):
 
 
 def label(track):
-    from .i18n import tr
+    try:
+        from .i18n import tr
+    except ImportError:
+        def tr(source):
+            return source
     if track.get('lyrics_registered') and track.get('lyrics_embedded'):return tr('Letra incluida y registrada en Música')
     if track.get('lyrics_registered'):return tr('Letra registrada en Música')
     if track.get('lyrics_embedded'):return tr('Letra incluida en el archivo; uso en Música no verificado')

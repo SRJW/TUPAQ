@@ -12,7 +12,13 @@ import uuid
 
 from .cancellation import CURRENT, TransferCancelled, checkpoint
 from .library import LibraryError, connection_failure
-from .models import text_key
+try:
+    from .models import text_key
+except ImportError:
+    import unicodedata
+
+    def text_key(value):
+        return ''.join(c for c in unicodedata.normalize('NFKD', str(value)).casefold() if not unicodedata.combining(c))
 
 DOCUMENTS_ROOT = '/Documents'
 CHUNK = 1024 * 1024
