@@ -16,7 +16,7 @@ def main():
     if subprocess.run(view, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         with tempfile.TemporaryDirectory() as directory:
             notes = Path(directory) / 'notes.md'
-            notes.write_text('''TUPAQ 0.3.0-preview.55: **Nueva arquitectura híbrida Electron 30 + React 19 + Tailwind CSS v4 + Liquid Glass sobre el motor USB/AFC Python de TUPAQ**.
+            notes.write_text('''TUPAQ 0.3.0-preview.56: **Nueva arquitectura híbrida Electron 30 + React 19 + Tailwind CSS v4 + Liquid Glass sobre el motor USB/AFC Python de TUPAQ**.
 
 - **Interfaz Chromium idéntica en Windows 11 y macOS:** barra de título frameless integrada, tipografía `Segoe UI Variable Text / Display` + `Cascadia Mono / SF Mono`, tarjetas flotantes con bordes especulares y transiciones fluidas.
 - **Preferencias estilo DriverHub (2 columnas + Liquid Glass interactivo):** selector segmentado `Theme` (`Light` / `Dark` / `System`), escenario `Liquid Glass` (`Clear` / `Frosted` / `Off`) con vista previa refractiva en vivo y control deslizante `Frost` (`0px – 28px`), e interruptores animados (`CleanSwitch`).

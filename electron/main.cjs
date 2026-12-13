@@ -39,22 +39,30 @@ function resolveIconPath() {
   return fs.existsSync(png) ? png : undefined;
 }
 
+function isExecutableFile(p) {
+  try {
+    return fs.existsSync(p) && fs.statSync(p).isFile();
+  } catch {
+    return false;
+  }
+}
+
 function resolveEngineBinary() {
   const exeName = process.platform === 'win32' ? 'tupaq-engine.exe' : 'tupaq-engine';
   if (app.isPackaged) {
     const candidates = [
-      path.join(process.resourcesPath, 'engine', exeName),
       path.join(process.resourcesPath, 'engine', 'tupaq-engine', exeName),
+      path.join(process.resourcesPath, 'engine', exeName),
     ];
     for (const c of candidates) {
-      if (fs.existsSync(c)) return { command: c, args: [] };
+      if (isExecutableFile(c)) return { command: c, args: [] };
     }
   }
-  const localBuilt = path.join(__dirname, '..', 'dist-engine', exeName);
   const localBuiltDir = path.join(__dirname, '..', 'dist-engine', 'tupaq-engine', exeName);
+  const localBuilt = path.join(__dirname, '..', 'dist-engine', exeName);
   if (process.env.TUPAQ_USE_FROZEN_ENGINE === '1') {
-    if (fs.existsSync(localBuilt)) return { command: localBuilt, args: [] };
-    if (fs.existsSync(localBuiltDir)) return { command: localBuiltDir, args: [] };
+    if (isExecutableFile(localBuiltDir)) return { command: localBuiltDir, args: [] };
+    if (isExecutableFile(localBuilt)) return { command: localBuilt, args: [] };
   }
   const py = process.env.TUPAQ_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
   return {
@@ -428,6 +436,11 @@ app.whenReady().then(async () => {
     }
   } catch (err) {
     console.error('TUPAQ startup failure:', err);
+    if (smokeReportPath) {
+      try {
+        fs.writeFileSync(`${smokeReportPath}.err.txt`, String(err?.stack || err), 'utf8');
+      } catch {}
+    }
     if (smokeReportPath || previewOutputDir) {
       stopPythonBridge();
       app.exit(1);

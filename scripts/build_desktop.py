@@ -123,6 +123,13 @@ def build_python_engine():
         'shiboken6',
     ]
     checked_run(command + ['bridge_entry.py'], cwd=ROOT)
+    exe_name = 'tupaq-engine.exe' if platform.system() == 'Windows' else 'tupaq-engine'
+    engine_bin = dist_engine / 'tupaq-engine' / exe_name
+    with tempfile.TemporaryDirectory(prefix='tupaq-engine-smoke-') as tmp_dir:
+        report = Path(tmp_dir) / 'engine-smoke.txt'
+        checked_run([str(engine_bin), '--smoke-self-test', str(report)], cwd=ROOT)
+        if not report.is_file() or report.read_text(encoding='ascii') != 'tupaq-bridge-smoke-passed':
+            raise RuntimeError('Frozen tupaq-engine self-test failed')
 
 
 def build_electron_bundle():
