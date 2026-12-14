@@ -40,6 +40,7 @@ from .devices import DiscoveryError, discover
 from .duplicates import duplicate_ids_in_library, matches_phone_library
 from .history import recent as recent_history, record as record_history
 from .library import LibraryError, catalogue_stamp, format_diagnostics, read_catalogue, read_phone_library
+from .library_fields import local_tracks
 from .lyrics import embedded_lyrics
 from .player import AudioPreviewPlayer
 from .preparation import expand
@@ -616,7 +617,8 @@ class BridgeEngine:
             info: dict = {}
             playlists: list = []
             try:
-                tracks = read_phone_library(diagnostics=diagnostics, device_info=info, playlists_out=playlists) if 'playlists_out' in read_phone_library.__code__.co_varnames else read_phone_library(diagnostics=diagnostics, device_info=info)
+                raw_tracks = read_phone_library(diagnostics=diagnostics, device_info=info, playlists_out=playlists) if (hasattr(read_phone_library, '__code__') and 'playlists_out' in read_phone_library.__code__.co_varnames) else read_phone_library(diagnostics=diagnostics, device_info=info)
+                tracks = local_tracks(raw_tracks)
                 with self._lock:
                     self.connected = True
                     self.device_name = info.get('name') or 'iPhone'

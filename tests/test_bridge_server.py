@@ -123,6 +123,23 @@ class BridgeServerTests(unittest.TestCase):
             mock_play.assert_called_once()
             mock_stop.assert_called_once()
 
+    def test_refresh_library_excludes_non_local_and_missing_usb_tracks(self):
+        from unittest.mock import patch
+        import time
+        fake_tracks = [
+            {'id': '1', 'title': 'Local', 'artist': 'A', 'album': 'B', 'duration': 180, 'is_local': True, 'usb_exists': True, 'afc_path': 'iTunes_Control/Music/F00/L.m4a'},
+            {'id': '2', 'title': 'Cloud', 'artist': 'A', 'album': 'B', 'duration': 180, 'is_local': False, 'usb_exists': False, 'afc_path': ''},
+            {'id': '3', 'title': 'Purged', 'artist': 'A', 'album': 'B', 'duration': 180, 'is_local': True, 'usb_exists': False, 'afc_path': 'iTunes_Control/Music/F00/P.m4a'},
+        ]
+        with patch('importios.bridge_server.read_phone_library', return_value=fake_tracks), \
+             patch.object(self.engine, '_start_remote_artwork_loader'):
+            self.engine.refresh_library()
+            for _ in range(30):
+                if not self.engine.library_loading:
+                    break
+                time.sleep(0.05)
+        self.assertEqual([t['id'] for t in self.engine.library_tracks], ['1'])
+
 
 if __name__ == '__main__':
     unittest.main()
