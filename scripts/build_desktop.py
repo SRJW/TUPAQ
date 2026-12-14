@@ -178,6 +178,10 @@ def build_electron_bundle():
             icon_name += '.icns'
         shutil.copy2(ROOT / 'importios' / 'assets' / 'tupaq.icns', target_app / 'Contents' / 'Resources' / icon_name)
 
+        # Re-sign after modifying Resources/icon.icns so CodeResources seal remains valid for macOS Gatekeeper
+        checked_run(['codesign', '--force', '--deep', '--sign', '-', '--timestamp=none', str(target_app)])
+        checked_run(['codesign', '--verify', '--deep', '--strict', str(target_app)])
+
         destination = dist_dir / f'TUPAQ-macOS-{platform.machine()}.dmg'
         with tempfile.TemporaryDirectory(prefix='importios-dmg-') as temporary:
             stage = Path(temporary)
