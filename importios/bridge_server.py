@@ -178,6 +178,9 @@ class BridgeEngine:
         self.app_entries: list[dict] = []
         self.app_thumb_cache: dict[tuple, bytes] = {}
         self.app_busy = False
+        self.app_progress = {'value': 0, 'total': 100, 'label': ''}
+        self.app_control: TransferControl | None = None
+        self.app_paused = False
 
         # Active transfer / operation state
         self.transfer_active = False
@@ -382,6 +385,8 @@ class BridgeEngine:
                     'breadcrumbs': self._app_breadcrumbs(),
                     'entries': [self._serialize_app_entry(e) for e in self.app_entries],
                     'busy': self.app_busy,
+                    'paused': self.app_paused,
+                    'progress': dict(self.app_progress),
                 },
                 'transfer': {
                     'active': self.transfer_active,
@@ -825,7 +830,7 @@ class BridgeEngine:
             if self.queue_preparing:
                 return {'added': 0, 'busy': True}
             self.queue_preparing = True
-            self.queue_progress = {'done': 0, 'total': len(paths)}
+            self.queue_progress = {'done': 0, 'total': len(paths), 'label': 'Escaneando archivos seleccionados…'}
             convert_on = bool(self.settings.get('convertAudio', False))
             convert_codec = self.settings.get('convertCodec') or 'alac'
             ffmpeg_path = self.settings.get('ffmpegPath') or ''
@@ -845,7 +850,7 @@ class BridgeEngine:
 
             total = len(expanded)
             with self._lock:
-                self.queue_progress = {'done': 0, 'total': total}
+                self.queue_progress = {'done': 0, 'total': total, 'label': f'Preparando {total} archivo(s)…'}
             self.broadcast_state()
 
             for idx, p in enumerate(expanded):
@@ -857,6 +862,13 @@ class BridgeEngine:
                             raise ValueError('Formato FLAC/OGG requiere activar la conversión automática en Preferencias.')
                         if not 0 < src.stat().st_size <= MAX_CONVERT_SOURCE_SIZE:
                             raise ValueError('El archivo está vacío o supera los 512 MB.')
+                        with self._lock:
+                            self.queue_progress = {
+                                'done': idx,
+                                'total': total,
+                                'label': f'Convirtiendo {idx + 1} de {total}: {src.name} → {convert_codec.upper()}…',
+                            }
+                        self.broadcast_state()
                         self.add_log('pending', f'Transcoding {src.name} → {convert_codec.upper()} M4A…')
                         p = convert_to_m4a(
                             src,
@@ -882,14 +894,22 @@ class BridgeEngine:
                             self.queue_order.append(tid)
                             added += 1
                         self.queue_tracks[tid] = track
-                        self.queue_progress = {'done': idx + 1, 'total': total}
+                        self.queue_progress = {
+                            'done': idx + 1,
+                            'total': total,
+                            'label': f'Preparando {idx + 1} de {total}: {p.name}',
+                        }
                 except Exception as err:
                     msg = f'{p.name}: {err}'
                     with self._lock:
                         self.queue_errors.append(msg)
+                        self.queue_progress = {
+                            'done': idx + 1,
+                            'total': total,
+                            'label': f'Preparando {idx + 1} de {total}: {p.name}',
+                        }
                     self.add_log('warning', msg)
-                if (idx + 1) % 4 == 0 or idx + 1 == total:
-                    self.broadcast_state()
+                self.broadcast_state()
 
             with self._lock:
                 self.queue_preparing = False
@@ -1220,26 +1240,39 @@ class BridgeEngine:
 
     def pause_or_resume_transfer(self) -> dict:
         with self._lock:
-            ctrl = self.transfer_control
+            ctrl = self.transfer_control or self.app_control
+            is_app = self.transfer_control is None and self.app_control is not None
             if not ctrl:
                 return {'paused': False}
-            if self.transfer_paused:
-                ctrl.pause_requested.clear()
-                self.transfer_paused = False
-                msg = 'Transferencia reanudada.'
+            if is_app:
+                if self.app_paused:
+                    ctrl.pause_requested.clear()
+                    self.app_paused = False
+                    msg = 'Operación reanudada.'
+                else:
+                    ctrl.pause_requested.set()
+                    self.app_paused = True
+                    msg = 'Operación en pausa.'
+                paused_state = self.app_paused
             else:
-                ctrl.pause_requested.set()
-                self.transfer_paused = True
-                msg = 'Transferencia en pausa.'
+                if self.transfer_paused:
+                    ctrl.pause_requested.clear()
+                    self.transfer_paused = False
+                    msg = 'Transferencia reanudada.'
+                else:
+                    ctrl.pause_requested.set()
+                    self.transfer_paused = True
+                    msg = 'Transferencia en pausa.'
+                paused_state = self.transfer_paused
         self.add_log('info', msg)
         self.broadcast_state()
-        return {'paused': self.transfer_paused}
+        return {'paused': paused_state}
 
     def cancel_transfer(self) -> dict:
         with self._lock:
-            ctrl = self.transfer_control
+            ctrl = self.transfer_control or self.app_control
             immediate = ctrl.request() if ctrl else True
-        self.add_log('warning', 'Cancellation requested for active USB transfer…')
+        self.add_log('warning', 'Cancellation requested for active USB operation…')
         return {'cancelling': True, 'immediate': immediate}
 
     # ------------------------------------------------------------------
@@ -1250,11 +1283,48 @@ class BridgeEngine:
         if self.connection_token == 'synthetic-iphone-16-pro':
             return self._synthetic_app_action(action, bundle_id, relative, payload)
 
+        initial_labels = {
+            'list_apps': 'Buscando aplicaciones con archivos compartidos…',
+            'list_folder': 'Leyendo carpeta de la aplicación…',
+            'mkdir': 'Creando carpeta en la aplicación…',
+            'rename': 'Renombrando elemento en la aplicación…',
+            'delete': 'Eliminando archivos de la aplicación…',
+            'upload': 'Copiando archivos al iPhone…',
+            'export': 'Exportando archivos desde el iPhone…',
+            'stage_music': 'Preparando audios para la cola de Música…',
+        }
+        ctrl = TransferControl()
         with self._lock:
             if self.app_busy or self.transfer_active:
                 raise RuntimeError('Otra operación USB está en curso.')
             self.app_busy = True
+            self.app_paused = False
+            self.app_control = ctrl
+            self.app_progress = {
+                'value': 0,
+                'total': 100,
+                'label': initial_labels.get(action, 'Procesando archivos…'),
+            }
         self.broadcast_state()
+
+        last_emit = [0.0]
+
+        def on_app_progress(value, total, label, identifier=''):
+            ctrl.checkpoint()
+            now = time.monotonic()
+            with self._lock:
+                prev_label = self.app_progress.get('label')
+                self.app_progress = {
+                    'value': int(value or 0),
+                    'total': max(1, int(total or 100)),
+                    'label': str(label or ''),
+                }
+                snap = dict(self.app_progress)
+            if now - last_emit[0] >= 0.08 or snap['value'] >= snap['total'] or label != prev_label:
+                last_emit[0] = now
+                self.bus.publish('app_progress', snap)
+
+        on_app_progress.control = ctrl
 
         try:
             if action == 'list_apps':
@@ -1301,14 +1371,14 @@ class BridgeEngine:
                 self.add_log('success', f"Renamed item to '{new_name}'.")
             elif action == 'delete':
                 rels = payload.get('paths') or []
-                res = run_app_action('delete', target_bundle, target_rel, rels) or {}
+                res = run_app_action('delete', target_bundle, target_rel, rels, progress=on_app_progress) or {}
                 updated_entries = res.get('entries')
                 self.add_log('success', f"Deleted {len(rels)} item(s) from {target_bundle}.")
                 self.bus.publish('toast', {'type': 'success', 'body': f'{len(rels)} elemento(s) eliminados.'})
             elif action == 'upload':
                 local_paths = [Path(p) for p in (payload.get('localPaths') or []) if p]
                 policy = payload.get('conflictPolicy') or 'skip'
-                res = run_app_action('upload', target_bundle, target_rel, {'paths': local_paths, 'conflict_policy': policy}) or {}
+                res = run_app_action('upload', target_bundle, target_rel, {'paths': local_paths, 'conflict_policy': policy}, progress=on_app_progress) or {}
                 updated_entries = res.get('entries')
                 msg = f"Subidos a {target_bundle}: {res.get('uploaded', len(local_paths))} archivo(s)."
                 self.add_log('success', msg)
@@ -1317,7 +1387,7 @@ class BridgeEngine:
                 rels = payload.get('paths') or []
                 dest = Path(payload.get('destination') or self.settings.get('libraryPath'))
                 policy = payload.get('conflictPolicy') or 'skip'
-                res = run_app_action('export', target_bundle, target_rel, {'items': rels, 'destination': dest, 'conflict_policy': policy}) or {}
+                res = run_app_action('export', target_bundle, target_rel, {'items': rels, 'destination': dest, 'conflict_policy': policy}, progress=on_app_progress) or {}
                 msg = f"Exportados {res.get('exported', len(rels))} elemento(s) a {dest.name}."
                 self.add_log('success', msg)
                 self.bus.publish('toast', {'type': 'success', 'body': msg})
@@ -1328,11 +1398,14 @@ class BridgeEngine:
                     'items': rels,
                     'destination': self.temp_dir,
                     'allow_convert': allow_conv,
-                }) or {}
+                }, progress=on_app_progress) or {}
                 staged_files = [str(p) for p in (res.get('files') or [])]
                 if staged_files:
                     with self._lock:
                         self.app_busy = False
+                        self.app_control = None
+                        self.app_paused = False
+                        self.app_progress = {'value': 0, 'total': 100, 'label': ''}
                     self.add_local_paths_to_queue(staged_files)
                     msg = f'{len(staged_files)} audio(s) enviados a la cola de Música.'
                     self.bus.publish('toast', {'type': 'success', 'body': msg})
@@ -1351,6 +1424,9 @@ class BridgeEngine:
         finally:
             with self._lock:
                 self.app_busy = False
+                self.app_control = None
+                self.app_paused = False
+                self.app_progress = {'value': 0, 'total': 100, 'label': ''}
             self.broadcast_state()
 
     def _synthetic_app_action(self, action: str, bundle_id: str, relative: str, payload: dict) -> dict:

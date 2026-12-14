@@ -98,6 +98,11 @@ export function connectEventStream(cfg, handlers = {}) {
       handlers.onTransferProgress?.(JSON.parse(e.data));
     } catch {}
   });
+  es.addEventListener('app_progress', (e) => {
+    try {
+      handlers.onAppProgress?.(JSON.parse(e.data));
+    } catch {}
+  });
   es.addEventListener('toast', (e) => {
     try {
       handlers.onToast?.(JSON.parse(e.data));

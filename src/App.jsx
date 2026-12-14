@@ -157,6 +157,21 @@ export default function App() {
               return next;
             });
           },
+          onAppProgress: (prog) => {
+            setSnap((prev) => {
+              if (!prev) return prev;
+              const next = {
+                ...prev,
+                apps: {
+                  ...prev.apps,
+                  busy: true,
+                  progress: prog,
+                },
+              };
+              snapRef.current = next;
+              return next;
+            });
+          },
           onToast: (t) => pushToast(t.type || 'info', t.body || ''),
           onArtwork: () => setArtworkRev((r) => r + 1),
           onSettings: (s) => applySettingsSideEffects(s),
@@ -308,6 +323,51 @@ export default function App() {
   const appsState = snap?.apps || { apps: [], entries: [] };
   const transfer = snap?.transfer || { active: false };
   const logs = snap?.logs || [];
+
+  const activeProgress = transfer.active
+    ? {
+        kind: 'transfer',
+        label: transfer.progress?.label || 'Procesando transferencia…',
+        value: Number(transfer.progress?.value) || 0,
+        total: Math.max(1, Number(transfer.progress?.total) || 100),
+        paused: Boolean(transfer.paused),
+        canControl: true,
+        indeterminate: false,
+      }
+    : appsState.busy
+    ? {
+        kind: 'apps',
+        label: appsState.progress?.label || 'Procesando archivos del iPhone…',
+        value: Number(appsState.progress?.value) || 0,
+        total: Math.max(1, Number(appsState.progress?.total) || 100),
+        paused: Boolean(appsState.paused),
+        canControl: true,
+        indeterminate: !appsState.progress?.value,
+      }
+    : queue.preparing
+    ? {
+        kind: 'queue',
+        label: queue.progress?.label || 'Preparando archivos de música…',
+        value: Number(queue.progress?.done) || 0,
+        total: Math.max(1, Number(queue.progress?.total) || 1),
+        paused: false,
+        canControl: false,
+        indeterminate: !queue.progress?.done,
+      }
+    : device.libraryLoading
+    ? {
+        kind: 'library',
+        label: 'Leyendo catálogo musical del iPhone por USB…',
+        value: 0,
+        total: 100,
+        paused: false,
+        canControl: false,
+        indeterminate: true,
+      }
+    : null;
+  const activePct = activeProgress
+    ? Math.min(100, Math.max(0, Math.round((activeProgress.value / activeProgress.total) * 100)))
+    : 0;
 
   return (
     <div
@@ -532,9 +592,9 @@ export default function App() {
 
         {/* CENTER WORKSPACE + ACTIVE TRANSFER BAR + OPTIONAL LIVE CONSOLE */}
         <main className="flex-1 flex flex-col min-w-0 h-full overflow-hidden no-drag-region">
-          {/* Active USB Transfer Progress Banner */}
+          {/* Unified Active Operation / USB Transfer Progress Banner */}
           <AnimatePresence>
-            {transfer.active && (
+            {activeProgress && (
               <motion.div
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -542,42 +602,47 @@ export default function App() {
                 className="mx-5 mt-3 px-4 py-2.5 rounded-xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-between gap-3 shrink-0"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between text-xs font-medium text-orange-950 dark:text-orange-200 mb-1">
-                    <span className="truncate">{transfer.progress?.label || 'Procesando…'}</span>
-                    <span className="font-mono tabular-nums ml-2">
-                      {Math.round(((transfer.progress?.value || 0) / Math.max(1, transfer.progress?.total || 100)) * 100)}%
-                    </span>
+                  <div className="flex items-center justify-between text-xs font-medium text-orange-950 dark:text-orange-200 mb-1.5">
+                    <span className="truncate">{activeProgress.label}</span>
+                    {!activeProgress.indeterminate && (
+                      <span className="font-mono tabular-nums ml-2">{activePct}%</span>
+                    )}
                   </div>
-                  <div className="w-full h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-orange-500 transition-[width] duration-200"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round(((transfer.progress?.value || 0) / Math.max(1, transfer.progress?.total || 100)) * 100)
-                        )}%`,
-                      }}
-                    />
+                  <div className="w-full h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden relative">
+                    {activeProgress.indeterminate ? (
+                      <motion.div
+                        className="h-full w-1/3 rounded-full bg-orange-500"
+                        animate={{ x: ['-100%', '300%'] }}
+                        transition={{ repeat: Infinity, duration: 1.25, ease: 'easeInOut' }}
+                      />
+                    ) : (
+                      <div
+                        className="h-full rounded-full bg-orange-500 transition-[width] duration-200"
+                        style={{ width: `${activePct}%` }}
+                      />
+                    )}
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => apiPost('/api/transfer/pause')}
-                    className="h-7 px-2.5 rounded-lg text-xs bg-white dark:bg-[#19191b] border border-black/10 dark:border-white/10 inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    {transfer.paused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
-                    <span>{transfer.paused ? 'Reanudar' : 'Pausar'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => apiPost('/api/transfer/cancel')}
-                    className="h-7 px-2.5 rounded-lg text-xs bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30 inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                    <span>Cancelar</span>
-                  </button>
-                </div>
+                {activeProgress.canControl && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => apiPost('/api/transfer/pause')}
+                      className="h-7 px-2.5 rounded-lg text-xs bg-white dark:bg-[#19191b] border border-black/10 dark:border-white/10 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      {activeProgress.paused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+                      <span>{activeProgress.paused ? 'Reanudar' : 'Pausar'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => apiPost('/api/transfer/cancel')}
+                      className="h-7 px-2.5 rounded-lg text-xs bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                      <span>Cancelar</span>
+                    </button>
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

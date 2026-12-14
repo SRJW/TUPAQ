@@ -140,6 +140,30 @@ class BridgeServerTests(unittest.TestCase):
                 time.sleep(0.05)
         self.assertEqual([t['id'] for t in self.engine.library_tracks], ['1'])
 
+    def test_app_files_operation_reports_progress(self):
+        from unittest.mock import patch
+        seen_progress = []
+
+        def fake_run_app(action, bundle_id=None, relative='', payload=None, progress=None):
+            if action == 'upload':
+                self.assertIsNotNone(progress)
+                progress(45, 100, 'Copiando 1 de 2: demo.mp3')
+                seen_progress.append(dict(self.engine.app_progress))
+                return {'uploaded': 1, 'entries': []}
+            return {'entries': []}
+
+        orig_token = self.engine.connection_token
+        self.engine.connection_token = 'real-device-token'
+        try:
+            with patch('importios.bridge_server.run_app_action', side_effect=fake_run_app):
+                res = self.engine.run_app_files_operation('upload', 'com.vlc.ios', '', {'localPaths': ['/tmp/demo.mp3']})
+            self.assertTrue(res['ok'])
+            self.assertEqual(seen_progress[0]['value'], 45)
+            self.assertEqual(seen_progress[0]['label'], 'Copiando 1 de 2: demo.mp3')
+            self.assertFalse(self.engine.app_busy)
+        finally:
+            self.engine.connection_token = orig_token
+
 
 if __name__ == '__main__':
     unittest.main()
