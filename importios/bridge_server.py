@@ -1399,7 +1399,7 @@ class BridgeEngine:
                     'destination': self.temp_dir,
                     'allow_convert': allow_conv,
                 }, progress=on_app_progress) or {}
-                staged_files = [str(p) for p in (res.get('files') or [])]
+                staged_files = [str(p) for p in (res.get('staged') or res.get('files') or [])]
                 if staged_files:
                     with self._lock:
                         self.app_busy = False
@@ -1408,8 +1408,16 @@ class BridgeEngine:
                         self.app_progress = {'value': 0, 'total': 100, 'label': ''}
                     self.add_local_paths_to_queue(staged_files)
                     msg = f'{len(staged_files)} audio(s) enviados a la cola de Música.'
+                    self.add_log('success', msg)
                     self.bus.publish('toast', {'type': 'success', 'body': msg})
                     return {'staged': len(staged_files)}
+                if res.get('skipped_convertible'):
+                    msg = 'Los archivos FLAC/OGG requieren activar la conversión automática en Preferencias.'
+                else:
+                    msg = 'No se encontraron audios compatibles para enviar a Música.'
+                self.add_log('warning', msg)
+                self.bus.publish('toast', {'type': 'warning', 'body': msg})
+                return {'staged': 0}
             else:
                 raise ValueError(f'Acción de archivos no reconocida: {action}')
 

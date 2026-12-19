@@ -189,6 +189,19 @@ class BridgeServerTests(unittest.TestCase):
         finally:
             self.engine.connection_token = orig_conn_tok
 
+    def test_stage_music_reads_staged_key_and_queues_files(self):
+        from unittest.mock import patch
+        orig_token = self.engine.connection_token
+        self.engine.connection_token = 'real-device-token'
+        try:
+            with patch('importios.bridge_server.run_app_action', return_value={'staged': ['/tmp/track1.m4a'], 'skipped_non_audio': 0, 'skipped_convertible': 0, 'cancelled': False}), \
+                 patch.object(self.engine, 'add_local_paths_to_queue') as mock_queue:
+                res = self.engine.run_app_files_operation('stage_music', 'com.vlc.ios', '', {'paths': ['track1.m4a']})
+            self.assertEqual(res, {'staged': 1})
+            mock_queue.assert_called_once_with(['/tmp/track1.m4a'])
+        finally:
+            self.engine.connection_token = orig_token
+
 
 if __name__ == '__main__':
     unittest.main()
