@@ -164,6 +164,31 @@ class BridgeServerTests(unittest.TestCase):
         finally:
             self.engine.connection_token = orig_token
 
+    def test_refresh_library_preserves_session_device_token(self):
+        from unittest.mock import patch
+        import time
+        session_tok = 'a' * 64
+        orig_conn_tok = self.engine.connection_token
+        self.engine.connection_token = 'b' * 64
+
+        def fake_read(diagnostics=None, device_info=None):
+            if device_info is not None:
+                device_info['name'] = 'iPhone'
+                device_info['_device_token'] = session_tok
+            return []
+
+        try:
+            with patch('importios.bridge_server.read_phone_library', side_effect=fake_read), \
+                 patch.object(self.engine, '_start_remote_artwork_loader'):
+                self.engine.refresh_library()
+                for _ in range(30):
+                    if not self.engine.library_loading:
+                        break
+                    time.sleep(0.05)
+            self.assertEqual(self.engine.device_details.get('_device_token'), session_tok)
+        finally:
+            self.engine.connection_token = orig_conn_tok
+
 
 if __name__ == '__main__':
     unittest.main()

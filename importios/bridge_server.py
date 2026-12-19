@@ -627,7 +627,7 @@ class BridgeEngine:
                 with self._lock:
                     self.connected = True
                     self.device_name = info.get('name') or 'iPhone'
-                    if self.connection_token:
+                    if self.connection_token and not info.get('_device_token'):
                         info['_device_token'] = self.connection_token
                     self.device_details = info
                     self.playlists = info.pop('_playlists', None) or playlists or info.get('playlists') or []
