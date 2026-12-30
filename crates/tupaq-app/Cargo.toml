@@ -1,0 +1,21 @@
+[package]
+name = "tupaq-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "tupaq"
+path = "src/main.rs"
+
+[dependencies]
+tupaq-core.workspace = true
+tupaq-bridge.workspace = true
+tupaq-audio.workspace = true
+tupaq-ui.workspace = true
+anyhow.workspace = true
+rust-glass.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

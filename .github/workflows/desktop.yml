@@ -30,7 +30,7 @@ jobs:
           - os: windows-2022
             label: Windows 11 · EXE x64
             artifact: TUPAQ-Windows-x64
-            binary: dist-electron/win-unpacked/TUPAQ.exe
+            binary: dist-rust/win-unpacked/TUPAQ.exe
             download: dist/TUPAQ.exe
           - os: macos-15
             label: macOS · DMG Apple Silicon
@@ -56,15 +56,10 @@ jobs:
             requirements.txt
             requirements-build.txt
             requirements-desktop.txt
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - name: Instalar herramientas de compilación Python
         run: python -m pip install -r requirements-build.txt
-      - name: Instalar dependencias Electron 30 + React 19
-        run: npm ci --no-audit --no-fund
       - name: Usar la rueda oficial de cifrado en macOS
         if: runner.os == 'macOS' && runner.arch == 'ARM64'
         run: |
@@ -80,15 +75,9 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python scripts/run_tests.py
-      - name: Renderizar vistas Electron 30 + Chromium con datos sintéticos
-        run: python scripts/preview_desktop.py --output preview-ui
-      - uses: actions/upload-artifact@v6
-        with:
-          name: Vistas-${{ matrix.artifact }}
-          path: preview-ui
-          if-no-files-found: error
-          retention-days: 30
-      - name: Crear aplicación híbrida Electron + Python y disco de instalación
+      - name: Probar workspace Rust (core, audio, bridge, ui)
+        run: cargo test --workspace
+      - name: Crear aplicación nativa Rust + motor Python y disco de instalación
         run: python scripts/build_desktop.py
       - name: Probar ejecutable empaquetado real
         run: python scripts/smoke_desktop.py "${{ matrix.binary }}"

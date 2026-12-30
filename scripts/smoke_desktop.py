@@ -55,11 +55,11 @@ def main() -> None:
                 print('--- SMOKE ERROR LOG ---', flush=True)
                 print(err_file.read_text(encoding='utf-8', errors='replace'), flush=True)
             raise subprocess.CalledProcessError(res.returncode, cmd, output=res.stdout)
-        if not report.exists() or report.read_text(encoding='ascii') != 'native-ui-smoke-passed':
-            raise RuntimeError('The packaged Electron + Python desktop UI did not complete its smoke checks')
+        if not report.exists() or report.read_text(encoding='ascii') not in ('native-ui-smoke-passed', 'rust-ui-smoke-passed'):
+            raise RuntimeError('The packaged Rust + Python desktop UI did not complete its smoke checks')
     print(
-        'Hybrid desktop package passed: TUPAQ brand icon, Electron 30 Chromium UI, embedded Python USB/AFC bridge, '
-        'Spanish/English live switching, Liquid Glass settings, library/queue/app-files hydration.'
+        'Hybrid desktop package passed: TUPAQ brand icon, Rust rust-glass GPU UI, embedded Python USB/AFC bridge, '
+        'Liquid Glass settings, library/queue/app-files hydration.'
     )
 
 

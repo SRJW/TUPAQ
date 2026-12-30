@@ -132,53 +132,85 @@ def build_python_engine():
             raise RuntimeError('Frozen tupaq-engine self-test failed')
 
 
-def build_electron_bundle():
-    """Compile the React 19 + Tailwind CSS v4 frontend and package Electron 30 into dist/."""
+def _makensis_cmd():
+    found = shutil.which('makensis')
+    if found:
+        return found
+    default = Path(r'C:\Program Files (x86)\NSIS\makensis.exe')
+    if default.is_file():
+        return str(default)
+    raise RuntimeError('NSIS (makensis.exe) not found on Windows runner')
+
+
+def build_rust_bundle():
+    """Compile the Rust rust-glass desktop app and package it with dist-engine/ into dist/."""
     system = platform.system()
     dist_dir = ROOT / 'dist'
-    dist_electron = ROOT / 'dist-electron'
-    shutil.rmtree(dist_electron, ignore_errors=True)
     dist_dir.mkdir(parents=True, exist_ok=True)
 
-    if not (ROOT / 'node_modules').is_dir():
-        checked_run([_npm_cmd(), 'install', '--no-audit', '--no-fund'], cwd=ROOT)
-
-    checked_run([_npm_cmd(), 'run', 'build:web'], cwd=ROOT)
-
-    env = os.environ.copy()
-    env['CSC_IDENTITY_AUTO_DISCOVERY'] = 'false'
+    checked_run(['cargo', 'build', '--release', '-p', 'tupaq-app'], cwd=ROOT)
 
     if system == 'Windows':
-        checked_run([_npx_cmd(), 'electron-builder', '--win', 'nsis', '--x64', '--publish', 'never'], cwd=ROOT, env=env)
-        built_exe = dist_electron / 'TUPAQ.exe'
-        if not built_exe.is_file():
-            candidates = list(dist_electron.glob('*.exe'))
-            if not candidates:
-                raise RuntimeError('electron-builder did not produce TUPAQ.exe')
-            built_exe = candidates[0]
-        target_exe = dist_dir / 'TUPAQ.exe'
-        shutil.copy2(built_exe, target_exe)
-    elif system == 'Darwin':
-        arch_flag = '--arm64' if platform.machine() == 'arm64' else '--x64'
-        checked_run([_npx_cmd(), 'electron-builder', '--mac', 'dir', arch_flag, '--publish', 'never'], cwd=ROOT, env=env)
-        app_candidates = list(dist_electron.glob('mac*/TUPAQ.app'))
-        if not app_candidates:
-            raise RuntimeError('electron-builder did not produce TUPAQ.app')
-        target_app = dist_dir / 'TUPAQ.app'
-        shutil.rmtree(target_app, ignore_errors=True)
-        checked_run(['ditto', str(app_candidates[0]), str(target_app)])
+        unpacked = ROOT / 'dist-rust' / 'win-unpacked'
+        shutil.rmtree(unpacked, ignore_errors=True)
+        unpacked.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / 'target' / 'release' / 'tupaq.exe', unpacked / 'TUPAQ.exe')
+        shutil.copytree(ROOT / 'dist-engine', unpacked / 'engine')
+        shutil.copy2(ROOT / 'importios' / 'assets' / 'tupaq.ico', unpacked / 'tupaq.ico')
 
-        # Ensure exact brand icon bytes match importios/assets/tupaq.icns for smoke verification
-        info_plist = target_app / 'Contents' / 'Info.plist'
+        nsi_script = f'''!include "MUI2.nsh"
+Name "TUPAQ"
+OutFile "{(dist_dir / 'TUPAQ.exe').as_posix()}"
+InstallDir "$LOCALAPPDATA\\Programs\\TUPAQ"
+RequestExecutionLevel user
+ShowInstDetails nevershow
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "Spanish"
+
+Section "Install"
+  SetOutPath "$INSTDIR"
+  File /r "{unpacked.as_posix()}\\*.*"
+  CreateDirectory "$SMPROGRAMS\\TUPAQ"
+  CreateShortcut "$SMPROGRAMS\\TUPAQ\\TUPAQ.lnk" "$INSTDIR\\TUPAQ.exe" "" "$INSTDIR\\tupaq.ico"
+  CreateShortcut "$DESKTOP\\TUPAQ.lnk" "$INSTDIR\\TUPAQ.exe" "" "$INSTDIR\\tupaq.ico"
+  Exec '"$INSTDIR\\TUPAQ.exe"'
+SectionEnd
+'''
+        with tempfile.TemporaryDirectory(prefix='tupaq-nsis-') as tmp:
+            nsi_path = Path(tmp) / 'installer.nsi'
+            nsi_path.write_text(nsi_script, encoding='utf-8')
+            checked_run([_makensis_cmd(), str(nsi_path)], cwd=ROOT)
+    elif system == 'Darwin':
         import plistlib
 
-        info = plistlib.loads(info_plist.read_bytes())
-        icon_name = info.get('CFBundleIconFile', 'icon.icns')
-        if not icon_name.endswith('.icns'):
-            icon_name += '.icns'
-        shutil.copy2(ROOT / 'importios' / 'assets' / 'tupaq.icns', target_app / 'Contents' / 'Resources' / icon_name)
+        target_app = dist_dir / 'TUPAQ.app'
+        shutil.rmtree(target_app, ignore_errors=True)
+        macos_dir = target_app / 'Contents' / 'MacOS'
+        res_dir = target_app / 'Contents' / 'Resources'
+        macos_dir.mkdir(parents=True, exist_ok=True)
+        res_dir.mkdir(parents=True, exist_ok=True)
 
-        # Re-sign after modifying Resources/icon.icns so CodeResources seal remains valid for macOS Gatekeeper
+        bin_dst = macos_dir / 'TUPAQ'
+        shutil.copy2(ROOT / 'target' / 'release' / 'tupaq', bin_dst)
+        bin_dst.chmod(0o755)
+        shutil.copy2(ROOT / 'importios' / 'assets' / 'tupaq.icns', res_dir / 'tupaq.icns')
+        shutil.copytree(ROOT / 'dist-engine', res_dir / 'engine')
+
+        from importios.version import VERSION
+        plist = {
+            'CFBundleDevelopmentRegion': 'es',
+            'CFBundleExecutable': 'TUPAQ',
+            'CFBundleIconFile': 'tupaq.icns',
+            'CFBundleIdentifier': 'io.importios.desktop',
+            'CFBundleInfoDictionaryVersion': '6.0',
+            'CFBundleName': 'TUPAQ',
+            'CFBundlePackageType': 'APPL',
+            'CFBundleShortVersionString': VERSION,
+            'CFBundleVersion': VERSION,
+            'NSHighResolutionCapable': True,
+        }
+        (target_app / 'Contents' / 'Info.plist').write_bytes(plistlib.dumps(plist))
+
         checked_run(['codesign', '--force', '--deep', '--sign', '-', '--timestamp=none', str(target_app)])
         checked_run(['codesign', '--verify', '--deep', '--strict', str(target_app)])
 
@@ -222,12 +254,18 @@ def build_electron_bundle():
         finally:
             detach_build_image(dist_dir / 'mounted-dmg')
     else:
-        checked_run([_npx_cmd(), 'electron-builder', '--linux', 'dir', '--publish', 'never'], cwd=ROOT, env=env)
+        unpacked = dist_dir / 'linux-unpacked'
+        shutil.rmtree(unpacked, ignore_errors=True)
+        unpacked.mkdir(parents=True, exist_ok=True)
+        bin_dst = unpacked / 'tupaq'
+        shutil.copy2(ROOT / 'target' / 'release' / 'tupaq', bin_dst)
+        bin_dst.chmod(0o755)
+        shutil.copytree(ROOT / 'dist-engine', unpacked / 'engine')
 
 
 def main():
     build_python_engine()
-    build_electron_bundle()
+    build_rust_bundle()
 
 
 if __name__ == '__main__':
