@@ -196,6 +196,8 @@ SectionEnd
         shutil.copy2(ROOT / 'importios' / 'assets' / 'tupaq.icns', res_dir / 'tupaq.icns')
         shutil.copytree(ROOT / 'dist-engine', res_dir / 'engine')
 
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
         from importios.version import VERSION
         plist = {
             'CFBundleDevelopmentRegion': 'es',
