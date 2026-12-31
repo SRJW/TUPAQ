@@ -9,6 +9,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   windowIsMaximized: () => ipcRenderer.invoke('window:is-maximized'),
   windowClose: () => ipcRenderer.invoke('window:close'),
   setWindowTheme: (theme) => ipcRenderer.invoke('window:set-theme', theme),
+  getNativeTheme: () => ipcRenderer.invoke('window:get-native-theme'),
+  onNativeThemeUpdated: (cb) => {
+    const handler = (_e, val) => cb(val);
+    ipcRenderer.on('window:native-theme-updated', handler);
+    return () => ipcRenderer.removeListener('window:native-theme-updated', handler);
+  },
   onWindowMaximizedChanged: (cb) => {
     const handler = (_e, val) => cb(Boolean(val));
     ipcRenderer.on('window:maximized-changed', handler);

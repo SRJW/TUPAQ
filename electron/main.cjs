@@ -176,7 +176,7 @@ function stopPythonBridge() {
 }
 
 function createWindow() {
-  nativeTheme.themeSource = 'dark';
+  nativeTheme.themeSource = 'system';
   const isHeadlessJob = Boolean(smokeReportPath || previewOutputDir);
 
   mainWindow = new BrowserWindow({
@@ -188,7 +188,7 @@ function createWindow() {
     show: !isHeadlessJob,
     frame: false,
     autoHideMenuBar: true,
-    backgroundColor: '#141415',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#141415' : '#fafafa',
     ...(resolveIconPath() ? { icon: resolveIconPath() } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -352,14 +352,37 @@ ipcMain.handle('window:close', () => {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
 });
 
+nativeTheme.on('updated', () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    const dark = nativeTheme.shouldUseDarkColors;
+    if (nativeTheme.themeSource === 'system') {
+      mainWindow.setBackgroundColor(dark ? '#141415' : '#fafafa');
+    }
+    mainWindow.webContents.send('window:native-theme-updated', {
+      themeSource: nativeTheme.themeSource,
+      shouldUseDarkColors: dark,
+    });
+  }
+});
+
+ipcMain.handle('window:get-native-theme', () => ({
+  themeSource: nativeTheme.themeSource,
+  shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
+}));
+
 ipcMain.handle('window:set-theme', (_e, theme) => {
   if (theme === 'dark' || theme === 'light' || theme === 'system') {
     nativeTheme.themeSource = theme;
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors);
-      mainWindow.setBackgroundColor(dark ? '#141415' : '#fafafa');
-    }
   }
+  const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.setBackgroundColor(dark ? '#141415' : '#fafafa');
+  }
+  return {
+    theme: nativeTheme.themeSource,
+    shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
+    dark,
+  };
 });
 
 ipcMain.handle('dialog:pick-audio-files', async () => {

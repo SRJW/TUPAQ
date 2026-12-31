@@ -111,12 +111,26 @@ export function useLiquidGlass() {
   );
 }
 
-export function applyThemeDom(theme = 'dark') {
+export function applyThemeDom(theme = 'dark', systemDarkOverride = null) {
   if (typeof document === 'undefined') return true;
-  const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? true;
+  const prefersDark =
+    typeof systemDarkOverride === 'boolean'
+      ? systemDarkOverride
+      : (window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? true);
   const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
   document.documentElement.classList.toggle('dark', isDark);
-  window.electronAPI?.setWindowTheme?.(theme);
+  document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+  const pending = window.electronAPI?.setWindowTheme?.(theme);
+  if (pending && typeof pending.then === 'function') {
+    pending
+      .then((res) => {
+        if (res && typeof res.dark === 'boolean') {
+          document.documentElement.classList.toggle('dark', res.dark);
+          document.documentElement.style.colorScheme = res.dark ? 'dark' : 'light';
+        }
+      })
+      .catch(() => {});
+  }
   return isDark;
 }
 

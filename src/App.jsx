@@ -184,10 +184,26 @@ export default function App() {
     const offMax = window.electronAPI?.onWindowMaximizedChanged?.(setIsMaximized);
     window.electronAPI?.windowIsMaximized?.().then(setIsMaximized).catch(() => {});
 
+    const offNativeTheme = window.electronAPI?.onNativeThemeUpdated?.((info) => {
+      if ((snapRef.current?.settings?.theme || 'dark') === 'system') {
+        runSmoothViewTransition(() => applyThemeDom('system', info?.shouldUseDarkColors));
+      }
+    });
+
+    const mql = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const onMediaChange = (e) => {
+      if ((snapRef.current?.settings?.theme || 'dark') === 'system') {
+        runSmoothViewTransition(() => applyThemeDom('system', Boolean(e?.matches)));
+      }
+    };
+    mql?.addEventListener?.('change', onMediaChange);
+
     return () => {
       alive = false;
       cleanupStream();
       offMax?.();
+      offNativeTheme?.();
+      mql?.removeEventListener?.('change', onMediaChange);
     };
   }, [applySettingsSideEffects, pushToast]);
 
