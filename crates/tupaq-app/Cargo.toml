@@ -15,6 +15,7 @@ tupaq-bridge.workspace = true
 tupaq-audio.workspace = true
 tupaq-ui.workspace = true
 anyhow.workspace = true
+rfd.workspace = true
 rust-glass.workspace = true
 tokio.workspace = true
 tracing.workspace = true

@@ -160,7 +160,7 @@ def build_rust_bundle():
 
         nsi_script = f'''!include "MUI2.nsh"
 Name "TUPAQ"
-OutFile "{(dist_dir / 'TUPAQ.exe').as_posix()}"
+OutFile "{str(dist_dir / 'TUPAQ.exe')}"
 InstallDir "$LOCALAPPDATA\\Programs\\TUPAQ"
 RequestExecutionLevel user
 ShowInstDetails nevershow
@@ -169,7 +169,7 @@ ShowInstDetails nevershow
 
 Section "Install"
   SetOutPath "$INSTDIR"
-  File /r "{unpacked.as_posix()}\\*.*"
+  File /r "{str(unpacked)}\\*.*"
   CreateDirectory "$SMPROGRAMS\\TUPAQ"
   CreateShortcut "$SMPROGRAMS\\TUPAQ\\TUPAQ.lnk" "$INSTDIR\\TUPAQ.exe" "" "$INSTDIR\\tupaq.ico"
   CreateShortcut "$DESKTOP\\TUPAQ.lnk" "$INSTDIR\\TUPAQ.exe" "" "$INSTDIR\\tupaq.ico"

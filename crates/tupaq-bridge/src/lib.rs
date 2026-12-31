@@ -93,6 +93,24 @@ impl EngineProcess {
             .stdout
             .take()
             .ok_or_else(|| anyhow!("Engine stdout was not captured"))?;
+        let stderr = child.stderr.take();
+        let stderr_buf = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+        if let Some(err_pipe) = stderr {
+            let buf_clone = stderr_buf.clone();
+            tokio::spawn(async move {
+                let mut err_reader = BufReader::new(err_pipe).lines();
+                while let Ok(Some(line)) = err_reader.next_line().await {
+                    if let Ok(mut g) = buf_clone.lock() {
+                        g.push_str(&line);
+                        g.push('\n');
+                        if g.len() > 4096 {
+                            let excess = g.len() - 4096;
+                            g.drain(0..excess);
+                        }
+                    }
+                }
+            });
+        }
 
         let mut reader = BufReader::new(stdout).lines();
         let ready = tokio::time::timeout(Duration::from_secs(60), async {
@@ -104,10 +122,14 @@ impl EngineProcess {
                     return Ok::<BridgeReadyLine, anyhow::Error>(parsed);
                 }
             }
-            Err(anyhow!("TUPAQ engine exited before signalling ready"))
+            let err_tail = stderr_buf.lock().map(|g| g.clone()).unwrap_or_default();
+            Err(anyhow!("TUPAQ engine exited before signalling ready.\n{err_tail}"))
         })
         .await
-        .context("Timed out waiting for TUPAQ USB/AFC engine")??;
+        .map_err(|_| {
+            let err_tail = stderr_buf.lock().map(|g| g.clone()).unwrap_or_default();
+            anyhow!("Timed out waiting for TUPAQ USB/AFC engine.\n{err_tail}")
+        })??;
 
         // Drain remaining stdout so the child pipe never blocks.
         tokio::spawn(async move {

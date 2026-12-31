@@ -32,7 +32,7 @@ jobs:
             artifact: TUPAQ-Windows-x64
             binary: dist-rust/win-unpacked/TUPAQ.exe
             download: dist/TUPAQ.exe
-          - os: macos-15
+          - os: macos-14
             label: macOS · DMG Apple Silicon
             artifact: TUPAQ-macOS-AppleSilicon
             binary: dist/TUPAQ.app/Contents/MacOS/TUPAQ

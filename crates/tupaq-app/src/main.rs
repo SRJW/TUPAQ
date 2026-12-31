@@ -7,7 +7,23 @@ use tupaq_audio::NativeAudioPlayer;
 use tupaq_bridge::{BridgeClient, EngineProcess};
 use tupaq_ui::TupaqGlassApp;
 
-fn main() -> Result<()> {
+fn report_fatal_error(title: &str, message: &str) {
+    let log_dir = std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("TUPAQ");
+    let _ = std::fs::create_dir_all(&log_dir);
+    let log_path = log_dir.join("startup-error.log");
+    let _ = std::fs::write(&log_path, message);
+
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(title)
+        .set_description(format!("{message}\n\nLog: {}", log_path.display()))
+        .show();
+}
+
+fn run_app() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
         .init();
@@ -50,7 +66,27 @@ fn main() -> Result<()> {
     let res = rust_glass::run(options, app);
     rt.block_on(engine.shutdown(&client));
     if let Err(err) = res {
-        tracing::error!("UI exited with error: {err:?}");
+        anyhow::bail!("Error en la interfaz gráfica (rust-glass): {err}");
     }
     Ok(())
+}
+
+fn main() {
+    let is_smoke = std::env::args().any(|a| a == "--smoke-report");
+    if !is_smoke {
+        std::panic::set_hook(Box::new(|info| {
+            report_fatal_error("Error inesperado en TUPAQ", &info.to_string());
+        }));
+    }
+
+    if let Err(err) = run_app() {
+        let msg = format!("{err:#}");
+        if is_smoke {
+            eprintln!("{msg}");
+            std::process::exit(1);
+        } else {
+            report_fatal_error("Error al iniciar TUPAQ", &msg);
+            std::process::exit(1);
+        }
+    }
 }
