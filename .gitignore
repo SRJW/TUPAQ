@@ -8,7 +8,3 @@ dist-electron/
 web-dist/
 node_modules/
 *.spec
-
-# Rust build artifacts
-/target/
-/dist-rust/
