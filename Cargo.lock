@@ -4055,7 +4055,7 @@ dependencies = [
 
 [[package]]
 name = "tupaq-app"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "anyhow",
  "rfd",
@@ -4071,7 +4071,7 @@ dependencies = [
 
 [[package]]
 name = "tupaq-audio"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "anyhow",
  "cpal",
@@ -4083,7 +4083,7 @@ dependencies = [
 
 [[package]]
 name = "tupaq-bridge"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -4098,7 +4098,7 @@ dependencies = [
 
 [[package]]
 name = "tupaq-core"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -4106,7 +4106,7 @@ dependencies = [
 
 [[package]]
 name = "tupaq-ui"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "anyhow",
  "image",

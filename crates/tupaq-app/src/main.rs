@@ -53,6 +53,7 @@ fn run_app() -> Result<()> {
         return Ok(());
     }
 
+    let _rt_guard = rt.enter();
     let player = Arc::new(NativeAudioPlayer::new());
     let app = TupaqGlassApp::new(initial_state, client.clone(), player, rt.handle().clone());
 

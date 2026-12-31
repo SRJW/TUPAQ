@@ -126,7 +126,7 @@ impl TupaqGlassApp {
         player: Arc<NativeAudioPlayer>,
         rt: Handle,
     ) -> Self {
-        let event_rx = bridge.spawn_event_stream();
+        let event_rx = bridge.spawn_event_stream(&rt);
         Self {
             state: Arc::new(Mutex::new(TupaqUiState::new(initial))),
             bridge,
@@ -924,4 +924,25 @@ fn filter_library<'a>(tracks: &'a [LibraryTrack], query: &str, format_filter: &s
                 || tr.album.to_lowercase().contains(&q)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tupaq_bridge::BridgeConfig;
+
+    #[test]
+    fn app_new_succeeds_outside_runtime_context() {
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let client = BridgeClient::new(BridgeConfig {
+            base_url: "http://127.0.0.1:1".into(),
+            token: "test".into(),
+            version: "0.4.0".into(),
+        });
+        let player = Arc::new(NativeAudioPlayer::new());
+        let _app = TupaqGlassApp::new(AppStateSnapshot::default(), client, player, rt.handle().clone());
+    }
 }

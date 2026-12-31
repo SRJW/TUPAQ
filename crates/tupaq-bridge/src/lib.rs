@@ -341,7 +341,7 @@ impl BridgeClient {
         Ok(resp.bytes().await?.to_vec())
     }
 
-    pub fn spawn_event_stream(&self) -> mpsc::UnboundedReceiver<BridgeEvent> {
+    pub fn spawn_event_stream(&self, rt: &tokio::runtime::Handle) -> mpsc::UnboundedReceiver<BridgeEvent> {
         let (tx, rx) = mpsc::unbounded_channel();
         let url = format!(
             "{}/api/events?token={}",
@@ -350,7 +350,7 @@ impl BridgeClient {
         );
         let http = reqwest::Client::new();
 
-        tokio::spawn(async move {
+        rt.spawn(async move {
             let Ok(resp) = http.get(&url).send().await else {
                 let _ = tx.send(BridgeEvent::Disconnected("SSE connection failed".into()));
                 return;
